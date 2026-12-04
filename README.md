@@ -56,8 +56,28 @@ automática lleva más de 3 horas sin actualizarse.
 2. En el repositorio: Settings → Pages → Source: **GitHub Actions**.
 3. Actions → «Recolectar y publicar» → Run workflow. Cada push a `main` también publica.
 4. Cambia la URL de `site.json` por la real (`https://<usuario>.github.io/<repo>/`).
-5. Cuando quieras que se actualice sola, quita el `#` de las líneas `schedule` y `cron`
-   en `.github/workflows/publicar.yml` (cada hora).
+5. El horario ya está activo: se actualiza cada hora (minuto 7, UTC). El día 1 de cada mes
+   hace un commit vacío, porque GitHub apaga los horarios tras 60 días sin commits.
+
+## Buscadores (Google y Bing)
+
+1. Entra a <https://search.google.com/search-console>, agrega una propiedad de tipo
+   **Prefijo de URL** con `https://ricardoaraoz.github.io/GamePulse/` y elige el método
+   **Etiqueta HTML**.
+2. Copia solo el código del `content="..."` y pégalo en `google_verification` de `site.json`.
+3. Sube el cambio (o corre el flujo) y presiona **Verificar** en Search Console.
+4. En Sitemaps, envía `sitemap.xml`.
+5. Bing: en <https://www.bing.com/webmasters> puedes importar el sitio desde Search Console;
+   si te pide etiqueta, va en `bing_verification`.
+
+## Imagen para compartir
+
+`web/og.png` (1200×630) es la vista previa en WhatsApp, X, Discord, etc. Su fuente es
+`assets/og.html`; para regenerarla:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --window-size=1200,630 --screenshot=web/og.png "file://$PWD/assets/og.html"
+```
 
 El historial SQLite vive en la caché de GitHub Actions, no en el repositorio, para
 que este no crezca en cada corrida. Si la caché se borra (7 días sin corridas), el

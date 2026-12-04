@@ -4,9 +4,9 @@ on:
   workflow_dispatch:          # botón «Run workflow» en la pestaña Actions
   push:
     branches: [main]
-  # Horario automático: se activa al final, cuando la página ya esté publicada.
-  # schedule:
-  #   - cron: "7 * * * *"     # cada hora, al minuto 7 (hora UTC)
+  schedule:
+    - cron: "7 * * * *"       # cada hora, al minuto 7 (hora UTC)
+    - cron: "37 6 1 * *"      # día 1 de cada mes: commit vacío para que GitHub no apague el horario
 
 permissions:
   contents: read
@@ -18,7 +18,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub desactiva los horarios tras 60 días sin commits; como los datos viven en la caché,
+  # una vez al mes se hace un commit vacío para mantenerlo activo.
+  mantener-activo:
+    if: github.event.schedule == '37 6 1 * *'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Mantener activo el horario de recolección"
+          git push
+
   build:
+    if: github.event.schedule != '37 6 1 * *'
     runs-on: ubuntu-latest
     outputs:
       collect: ${{ steps.collect.outcome }}

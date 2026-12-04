@@ -33,6 +33,29 @@ def site_url():
     return url.rstrip("/") + "/"
 
 
+def site_config():
+    try:
+        return json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+VERIFY_TAGS = {"google_verification": "google-site-verification", "bing_verification": "msvalidate.01"}
+
+
+def verification_tags(page):
+    """Inserta (o actualiza) las metaetiquetas de verificación de Search Console y Bing
+    con los códigos de site.json. Sin código, no pone nada."""
+    cfg = site_config()
+    for key, meta in VERIFY_TAGS.items():
+        code = (cfg.get(key) or "").strip()
+        pat = re.compile(rf'\n  <meta name="{re.escape(meta)}" content="[^"]*">')
+        page = pat.sub("", page)
+        if code:
+            page = page.replace('<meta name="viewport"', f'<meta name="{meta}" content="{html.escape(code)}">\n  <meta name="viewport"', 1)
+    return page
+
+
 def load(name):
     try:
         return json.loads((DATA / name).read_text(encoding="utf-8"))
@@ -120,8 +143,10 @@ def write_static():
     page = re.sub(r"(<!-- RESUMEN:INICIO -->).*?(<!-- RESUMEN:FIN -->)",
                   lambda m: f"{m.group(1)}\n      {summary_html(now)}\n      {m.group(2)}", page, flags=re.S)
     page = re.sub(r'(<(?:link|meta) data-site [^>]*?(?:href|content)=")[^"]*', lambda m: m.group(1) + url, page)
+    page = re.sub(r'(<meta data-site-img [^>]*?content=")[^"]*', lambda m: m.group(1) + url + "og.png", page)
     page = re.sub(r'"dateModified": "[^"]*"', f'"dateModified": "{now}"', page)
     page = re.sub(r'("url": ")[^"]*(", "@id": "site")', lambda m: m.group(1) + url + m.group(2), page)
+    page = verification_tags(page)
     index.write_text(page, encoding="utf-8")
 
     (WEB / "robots.txt").write_text(
