@@ -263,20 +263,20 @@
     const dm = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" });
     $("#sellSub").textContent = `Juegos que más dinero hicieron en Steam del ${dm.format(ini)} al ${dm.format(fin)} (EE.UU.), con su cambio frente a la semana anterior.`;
     $("#sellList").innerHTML = t.items.slice(0, 20).map((it) =>
-      `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.name)}">${esc(it.name)}${it.free ? ' <span class="tag">Gratis</span>' : ""}</span>${moveTag(it)}</li>`).join("");
+      `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.name)}">${gl(it.name)}${it.free ? ' <span class="tag">Gratis</span>' : ""}</span>${moveTag(it)}</li>`).join("");
   }
   const relTag = (txt) => !txt || /to be announced|coming soon/i.test(txt) ? '<span class="tag">Sin fecha</span>' : `<span class="tag tag-soon">${esc(txt)}</span>`;
   function renderWish() {
     const xb = state.xbox, sw = state.stores && state.stores.steam_wishlist, N = 15;
     $("#wishSteamDate").textContent = sw ? `Captura de ${timeAgo(sw.fetched_at)}` : "";
     $("#wishSteam").innerHTML = sw ? sw.items.slice(0, N).map((it) =>
-      `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span>${relTag(it.release)}</li>`).join("")
+      `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.name)}">${gl(it.name)}</span>${relTag(it.release)}</li>`).join("")
       : '<li><span></span><span class="nm">Corre el recolector.</span><span></span></li>';
     if (xb && xb.most_wishlisted) {
       $("#wishXboxDate").textContent = `Captura de ${timeAgo(xb.generated_at)}`;
       $("#wishList").innerHTML = xb.most_wishlisted.items.slice(0, N).map((it) => {
         const tag = it.upcoming ? `<span class="tag tag-soon">${dLong(it.release_date)}</span>` : !it.release_date ? '<span class="tag">Sin fecha</span>' : "<span></span>";
-        return `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.title)}">${esc(it.name)}</span>${tag}</li>`;
+        return `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.title)}">${gl(it.name)}</span>${tag}</li>`;
       }).join("");
     } else $("#wishList").innerHTML = '<li><span></span><span class="nm">Corre el recolector.</span><span></span></li>';
     if (sw && xb && xb.most_wishlisted) {
@@ -316,7 +316,7 @@
   // ---------- C. Lo más popular en cada plataforma ----------
   const SUFFIX = /\s+(x|enhanced|remastered|definitive edition|game of the year edition)$/;
   function norm(n) {
-    return n.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    return n.replace(/[™®©]/g, "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
       .replace(/[’`]/g, "'").replace(/[™®©]/g, "").replace(/^tom clancy's\s+/, "")
       .replace(/[^a-z0-9']+/g, " ").replace(/'/g, "").trim().replace(SUFFIX, "");
   }
@@ -377,7 +377,7 @@
         <div class="col-head"><div class="col-platform">${esc(c.platform)}</div>
           <div class="col-metric">${esc(c.metric)}</div><div class="col-date">${esc(c.date)}</div></div>
         <ol>${c.items.map((it, i) => `<li class="${STORE_KEYS.includes(c.key) && hitKeys.has(norm(it.name)) ? "hit" : ""}">
-          <span class="pos">${i + 1}</span><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="val">${esc(it.val)}</span></li>`).join("")}</ol>
+          <span class="pos">${i + 1}</span><span class="nm" title="${esc(it.name)}">${gl(it.name)}</span><span class="val">${esc(it.val)}</span></li>`).join("")}</ol>
         <div class="col-src">Fuente: ${c.src}</div>
       </div>`).join("");
     if (stores.length < 2) { $("#overlap").innerHTML = ""; return; }
@@ -660,12 +660,12 @@
     if (id === "chartNow") {
       const rows = state.steam.games.slice(0, 30);
       return `<table><thead><tr><th class="num">Puesto</th><th>Juego</th><th class="num">Jugadores ahora</th><th class="num">Pico reportado</th><th class="num">Semana anterior</th></tr></thead><tbody>` +
-        rows.map((g) => `<tr><td class="num">${g.rank}</td><td>${esc(g.name)}</td><td class="num">${g.current != null ? NF.format(g.current) : "—"}</td><td class="num">${NF.format(g.peak_today)}</td><td class="num">${g.last_week_rank ? "#" + g.last_week_rank : "Nuevo"}</td></tr>`).join("") + "</tbody></table>";
+        rows.map((g) => `<tr><td class="num">${g.rank}</td><td>${gl(g.name)}</td><td class="num">${g.current != null ? NF.format(g.current) : "—"}</td><td class="num">${NF.format(g.peak_today)}</td><td class="num">${g.last_week_rank ? "#" + g.last_week_rank : "Nuevo"}</td></tr>`).join("") + "</tbody></table>";
     }
     if (id === "chartHist") {
       const byId = new Map(state.steam.games.map((g) => [g.appid, g]));
       return `<table><thead><tr><th>Juego</th><th class="num">Ahora</th><th class="num">Máximo observado</th><th>Cuándo</th></tr></thead><tbody>` +
-        histGames().map((g) => `<tr><td>${esc(g.name)}</td><td class="num">${g.current != null ? NF.format(g.current) : "—"}</td><td class="num">${g.record != null ? NF.format(g.record) : "—"}</td><td>${g.record_ts ? DT.format(new Date(g.record_ts * 1000)) : "—"}</td></tr>`).join("") + "</tbody></table>";
+        histGames().map((g) => `<tr><td>${gl(g.name)}</td><td class="num">${g.current != null ? NF.format(g.current) : "—"}</td><td class="num">${g.record != null ? NF.format(g.record) : "—"}</td><td>${g.record_ts ? DT.format(new Date(g.record_ts * 1000)) : "—"}</td></tr>`).join("") + "</tbody></table>";
     }
     if (id === "chartRank") {
       return `<table><thead><tr><th>Juego</th><th class="num">Puesto ahora</th><th class="num">Semana anterior</th><th class="num">Cambio</th></tr></thead><tbody>` +
@@ -673,7 +673,7 @@
     }
     if (id === "chartNin") {
       return `<table><thead><tr><th>Juego</th><th>Consola</th><th class="num">Millones de unidades</th><th>Nota</th></tr></thead><tbody>` +
-        ninRows().map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.platform)}</td><td class="num">${N2.format(r.units)}</td><td>${esc(r.note || "")}</td></tr>`).join("") + "</tbody></table>";
+        ninRows().map((r) => `<tr><td>${gl(r.name)}</td><td>${esc(r.platform)}</td><td class="num">${N2.format(r.units)}</td><td>${esc(r.note || "")}</td></tr>`).join("") + "</tbody></table>";
     }
     return "";
   }
@@ -685,6 +685,7 @@
   function renderAll() {
     renderKpis();
     if (state.plat) { renderHw(); renderPs5q(); renderXbox(); }
+    if (state.stores) { renderSellers(); renderEpic(); }
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -692,6 +693,20 @@
     refreshOpenTables();
   }
 
+  // Enlace a la página del juego (juego/<slug>/) si GamePulse la generó
+  const GAMES = new Map();
+  function gl(name) {
+    const slug = GAMES.get(norm(name));
+    return slug ? `<a class="game-name" href="juego/${slug}/">${esc(name)}</a>` : esc(name);
+  }
+  async function loadGames() {
+    try {
+      const r = await fetch(`data/games.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) return;
+      Object.entries(await r.json()).forEach(([k, v]) => GAMES.set(k, v));
+      renderAll();
+    } catch (_) { /* sin índice: los nombres quedan como texto */ }
+  }
   function steamError(msg) {
     $("#kpis").innerHTML = "";
     renderKpis();
@@ -816,6 +831,7 @@
     loadNin();
     loadXbox();
     loadStores();
+    loadGames();
     setInterval(() => { loadSteam(false); loadXbox(); loadStores(); }, 5 * 60 * 1000);
   }
   start();

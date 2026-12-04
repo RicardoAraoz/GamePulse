@@ -499,7 +499,7 @@ def main():
     while True:
         if collect(db):
             export(db)
-            write_static()
+        write_static()  # siempre: si una corrida falla, las páginas se arman con el último dato bueno
         if not args.loop:
             break
         PROBLEMS.clear()

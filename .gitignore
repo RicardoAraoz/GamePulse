@@ -2,3 +2,6 @@
 __pycache__/
 data/collector.log
 .claude/
+web/juego/
+web/juegos/
+web/data/games.json
