@@ -135,7 +135,6 @@ BODY = [
     ("<td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td>",
      "<td>Fortnite Data API (Epic)</td><td>Fortnite players per hour (in a match and in the game) and top-ranked creator islands by genre</td><td>Hourly</td>"),
     # Pie: derechos y aviso legal
-    ('<a href="legal/">Aviso legal y privacidad</a>', '<a href="legal/">Legal notice and privacy</a>'),
     ("© 2026 GamePulse. Todos los derechos reservados sobre el diseño, los textos, las gráficas y el código. Los datos son de sus fuentes y los nombres de juegos y marcas, de sus dueños.", "© 2026 GamePulse. All rights reserved on the design, text, charts and code. The data belongs to its sources and game names and trademarks to their owners."),
     # Twitch e IGDB
     ("<h2>Lo más visto en Twitch</h2>", "<h2>Most watched on Twitch</h2>"),
@@ -332,8 +331,8 @@ BODY = [
      "This site isn't affiliated with Valve, Nintendo, Sony, Microsoft or Epic Games. Game names belong to their respective owners."),
     ("<p>GamePulse junta los datos que publica cada plataforma, con su fuente y su fecha.</p>",
      "<p>GamePulse gathers the data each platform publishes, with its source and date.</p>"),
-    ('<p><a href="juegos/">Juegos</a> · <a href="semana/">Resumen semanal</a> · <a href="comparar/">Comparaciones</a> · <a href="acerca/">Acerca de y metodología</a></p>',
-     '<p><a href="games/">Games</a> · <a href="week/">Weekly summary</a> · <a href="compare/">Comparisons</a> · <a href="about/">About and methodology</a></p>'),
+    ('<p><a href="juegos/">Juegos</a> · <a href="semana/">Resumen semanal</a> · <a href="comparar/">Comparaciones</a> · <a href="acerca/">Acerca de y metodología</a> · <a href="legal/">Aviso legal y privacidad</a></p>',
+     '<p><a href="games/">Games</a> · <a href="week/">Weekly summary</a> · <a href="compare/">Comparisons</a> · <a href="about/">About and methodology</a> · <a href="legal/">Legal notice and privacy</a></p>'),
 ]
 
 # Celdas sueltas que se repiten en la tabla de fuentes (al final, para no pisar las frases largas)
