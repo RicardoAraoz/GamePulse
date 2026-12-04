@@ -41,6 +41,9 @@
     wikiKind: "game",
     hws: null,
     hwsCat: "gpu",
+    twitch: null,
+    igdb: null,
+    twMode: "now",
   };
   const charts = {};
 
@@ -412,6 +415,58 @@
     $("#famTable").innerHTML = `<table><thead><tr><th class="num">#</th><th>${L("Juego", "Game")}</th><th>${L("Consola", "Console")}</th><th class="num">${L("Vendidos en la semana", "Sold this week")}</th><th class="num">${L("Total en Japón", "Total in Japan")}</th><th>${L("Salió", "Released")}</th></tr></thead><tbody>` +
       f.top.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${gl(r.name)}${r.name_ja !== r.name ? `<br><span lang="ja" class="muted">${esc(r.name_ja)}</span>` : ""}</td><td>${esc(r.platform)}</td>` +
         `<td class="num">${NF.format(r.week)}</td><td class="num">${NF.format(r.total)}</td><td>${dLong(r.release)}</td></tr>`).join("") + "</tbody></table>";
+  }
+
+  // ---------- Twitch e IGDB (las tarjetas se muestran solo con datos) ----------
+  const showNeeds = (key, on) => document.querySelectorAll(`[data-needs="${key}"]`).forEach((el) => { el.hidden = !on; });
+  const twRows = () => {
+    const t = state.twitch;
+    if (!t || !t.games) return [];
+    const k = state.twMode === "avg" ? "avg_7d" : "viewers";
+    return t.games.filter((g) => g[k]).slice().sort((a, b) => b[k] - a[k]).map((g) => ({ ...g, v: g[k] }));
+  };
+  function renderTwitch() {
+    const t = state.twitch;
+    showNeeds("twitch", !!(t && t.games && t.games.length));
+    if (!t || !t.games || !t.games.length) return;
+    const c = css(), col = "#9146FF", rows = twRows();
+    const tot = t.games.reduce((a, g) => a + g.viewers, 0), es = t.games.reduce((a, g) => a + (g.es_viewers || 0), 0);
+    $("#twSub").textContent = L(`Espectadores de los juegos más vistos en Twitch. Medición de ${timeAgo(t.updated)}.`,
+      `Viewers of the most watched games on Twitch. Measured ${timeAgo(t.updated)}.`);
+    $("#twEs").textContent = tot ? L(`De los ${NF.format(tot)} espectadores medidos, ${NC1.format(es / tot * 100)} % ven transmisiones en español.`,
+      `Of the ${NF.format(tot)} viewers measured, ${NC1.format(es / tot * 100)}% watch Spanish-language streams.`) : "";
+    const ch = chart("chartTwitch");
+    document.getElementById("chartTwitch").style.height = `${Math.max(220, rows.length * 28 + 50)}px`;
+    ch.resize();
+    ch.setOption({
+      animationDuration: 500,
+      grid: { left: 8, right: 64, top: 8, bottom: 28, containLabel: true },
+      tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
+        const r = rows[p.dataIndex];
+        return `<div style="font-weight:700;margin-bottom:4px">${esc(r.name)}</div>` +
+          tipRow(col, L("Espectadores ahora", "Viewers now"), NF.format(r.viewers)) +
+          (r.avg_7d ? tipRow(null, L("Promedio de 7 días", "7-day average"), NF.format(r.avg_7d)) : "") +
+          tipRow(null, L("Transmisiones medidas", "Streams measured"), NF.format(r.streams)) +
+          tipRow(null, L("En español", "In Spanish"), r.viewers ? `${NC1.format((r.es_viewers || 0) / r.viewers * 100)} %` : "—");
+      } },
+      xAxis: valAxis(c, (v) => NC.format(v)),
+      yAxis: catAxis(c, rows.map((r) => r.name), narrow() ? 130 : 220),
+      series: [{ type: "bar", data: rows.map((r) => r.v), barWidth: "62%", itemStyle: { color: col, borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12, formatter: (p) => NC.format(p.value) } }],
+    }, true);
+  }
+  function renderIgdb() {
+    const g = state.igdb;
+    const ok = !!(g && ((g.upcoming && g.upcoming.length) || (g.want && g.want.length)));
+    showNeeds("igdb", ok);
+    if (!ok) return;
+    const link = (x) => x.slug ? `<a href="https://www.igdb.com/games/${encodeURIComponent(x.slug)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name);
+    const day = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(LOC, { day: "numeric", month: "short", timeZone: "UTC" }) : "";
+    const empty = `<li class="empty"><span class="nm">${L("Sin datos.", "No data.")}</span></li>`;
+    $("#igdbUp").innerHTML = (g.upcoming || []).map((x, i) => `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.name)}">${link(x)}</span>` +
+      `<span class="tag" title="${esc((x.platforms || []).join(", "))}">${day(x.date)}</span></li>`).join("") || empty;
+    $("#igdbWant").innerHTML = (g.want || []).map((x, i) => `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.name)}">${link(x)}</span>` +
+      `<span class="tag">${x.release ? new Date(x.release * 1000).getUTCFullYear() : L("Sin fecha", "TBA")}</span></li>`).join("") || empty;
   }
 
   // ---------- Fortnite ----------
@@ -942,6 +997,10 @@
       return `<table><thead><tr><th>${L("Hora", "Hour")}</th><th class="num">${L("En partida", "In a match")}</th><th class="num">${L("Con el juego abierto", "In the game")}</th></tr></thead><tbody>` +
         state.fortnite.history.slice(-48).reverse().map((r) => `<tr><td>${DT.format(new Date(r[0] * 1000))}</td><td class="num">${NF.format(r[1])}</td><td class="num">${r[2] == null ? "—" : NF.format(r[2])}</td></tr>`).join("") + "</tbody></table>";
     }
+    if (id === "chartTwitch") {
+      return `<table><thead><tr><th>${L("Juego", "Game")}</th><th class="num">${L("Espectadores ahora", "Viewers now")}</th><th class="num">${L("Promedio de 7 días", "7-day average")}</th><th class="num">${L("Transmisiones", "Streams")}</th><th class="num">${L("En español", "In Spanish")}</th></tr></thead><tbody>` +
+        twRows().map((r) => `<tr><td>${gl(r.name)}</td><td class="num">${NF.format(r.viewers)}</td><td class="num">${r.avg_7d ? NF.format(r.avg_7d) : "—"}</td><td class="num">${NF.format(r.streams)}</td><td class="num">${r.viewers ? NC1.format((r.es_viewers || 0) / r.viewers * 100) + (EN ? "%" : " %") : "—"}</td></tr>`).join("") + "</tbody></table>";
+    }
     if (id === "chartHws") {
       return `<table><thead><tr><th>${L("Opción", "Option")}</th><th class="num">${L("Usuarios", "Users")}</th><th class="num">${L("Cambio en el mes (puntos)", "Monthly change (pts)")}</th></tr></thead><tbody>` +
         hwsRows().map((r) => `<tr><td>${esc(hwsName(r.name))}</td><td class="num">${NF2.format(r.pct)}${PC}</td><td class="num">${sgn(r.change)}</td></tr>`).join("") + "</tbody></table>";
@@ -989,6 +1048,7 @@
     if (state.fortnite) renderFortnite();
     if (state.interest) renderInterest();
     if (state.hws) renderHws();
+    if (state.twitch) renderTwitch();
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -1073,6 +1133,14 @@
     renderSellers(); renderWish(); renderEpic(); renderStale();
   }
 
+  async function loadOptional(file, key, render) {
+    try {
+      const r = await fetch(`${ROOT}data/${file}?t=${Date.now()}`, { cache: "no-store" });
+      state[key] = r.ok ? await r.json() : null;
+    } catch (e) { state[key] = null; }
+    render();
+  }
+
   async function loadHws() {
     try {
       const r = await fetch(`${ROOT}data/hwsurvey.json?t=${Date.now()}`, { cache: "no-store" });
@@ -1128,6 +1196,7 @@
         case "wikiLang": state.wikiLang = v; renderWiki(); break;
         case "wikiKind": state.wikiKind = v; renderWiki(); break;
         case "hwsCat": state.hwsCat = v; renderHws(); break;
+        case "twMode": state.twMode = v; renderTwitch(); break;
       }
       refreshOpenTables();
       return;
@@ -1179,8 +1248,10 @@
     loadFortnite();
     loadInterest();
     loadHws();
+    loadOptional("twitch.json", "twitch", renderTwitch);
+    loadOptional("igdb.json", "igdb", renderIgdb);
     loadGames();
-    setInterval(() => { loadSteam(false); loadXbox(); loadStores(); loadFortnite(); }, 5 * 60 * 1000);
+    setInterval(() => { loadSteam(false); loadXbox(); loadStores(); loadFortnite(); loadOptional("twitch.json", "twitch", renderTwitch); }, 5 * 60 * 1000);
   }
   start();
 })();

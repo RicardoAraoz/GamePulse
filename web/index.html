@@ -268,6 +268,7 @@
         <a href="#interes">Tendencias</a>
         <a href="#pc-steam">PC</a>
         <a href="#japon">Japón</a>
+        <a href="#twitch" data-needs="twitch" hidden>Twitch</a>
         <a href="#nintendo">Nintendo</a>
         <a href="#steam">Steam</a>
         <a href="#preguntas">Datos clave</a>
@@ -628,6 +629,48 @@
       </footer>
     </section>
 
+    <!-- D9. Twitch (aparece solo cuando hay datos) -->
+    <section class="card" id="twitch" data-needs="twitch" hidden>
+      <header class="card-head">
+        <div>
+          <h2>Lo más visto en Twitch</h2>
+          <p class="sub" id="twSub">Espectadores de los juegos más vistos en Twitch en este momento.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Twitch</span>
+      </header>
+      <p class="sub" id="twEs"></p>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Periodo" data-control="twMode">
+          <button type="button" data-value="now" aria-pressed="true">Ahora</button>
+          <button type="button" data-value="avg" aria-pressed="false">Promedio de 7 días</button>
+        </div>
+      </div>
+      <div class="chart" id="chartTwitch" role="img" aria-label="Barras con los espectadores de cada juego en Twitch"></div>
+      <footer class="card-foot">
+        <span>Suma de espectadores de las 300 transmisiones con más público de cada juego (la API no da el total), así que es un mínimo. Se mide cada hora. Fuente: <a href="https://dev.twitch.tv/docs/api/" target="_blank" rel="noopener">API de Twitch</a>.</span>
+        <button type="button" class="link-btn" data-table="chartTwitch">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartTwitch" hidden></div>
+    </section>
+
+    <!-- D10. IGDB (aparece solo cuando hay datos) -->
+    <section class="card" id="esperados" data-needs="igdb" hidden>
+      <header class="card-head">
+        <div>
+          <h2>Los juegos más esperados</h2>
+          <p class="sub">Próximos lanzamientos con más seguidores y juegos que más gente agrega a su lista de «Quiero jugar», según IGDB.</p>
+        </div>
+        <span class="badge badge-real">IGDB</span>
+      </header>
+      <div class="wish-cols">
+        <div class="col"><div class="col-head"><div class="col-platform">IGDB</div><div class="col-metric">Salen en los próximos 45 días</div></div><ol class="wish wish-one" id="igdbUp"></ol></div>
+        <div class="col"><div class="col-head"><div class="col-platform">IGDB</div><div class="col-metric">Más agregados a «Quiero jugar»</div></div><ol class="wish wish-one" id="igdbWant"></ol></div>
+      </div>
+      <footer class="card-foot">
+        <span>IGDB es la base de datos de juegos de Twitch; sus usuarios siguen juegos y arman listas. Mide interés de esa comunidad, no ventas. Datos de <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>.</span>
+      </footer>
+    </section>
+
     <!-- 4. Nintendo -->
     <section class="card" id="nintendo">
       <header class="card-head">
@@ -804,6 +847,8 @@
             <tr><td>App Store (feed de Apple)</td><td>Top 10 de juegos para iPhone en México, gratis y por ingresos</td><td>Cada 6 horas</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Steam Hardware &amp; Software Survey</td><td>Tarjeta de video, RAM, sistema, idioma y resolución de los usuarios de Steam</td><td>Mensual</td><td>Real, muestra</td><td>Sí</td></tr>
             <tr><td>Famitsu</td><td>Top 5 semanal de juegos vendidos en tiendas de Japón</td><td>Semanal, a mano</td><td>Real, solo físico</td><td>Sí</td></tr>
+            <tr data-needs="twitch" hidden><td>API de Twitch (Helix)</td><td>Espectadores y transmisiones de los juegos más vistos</td><td>Cada hora</td><td>Real, mínimo</td><td>Sí</td></tr>
+            <tr data-needs="igdb" hidden><td>IGDB (de Twitch)</td><td>Próximos lanzamientos con más seguidores y listas de «Quiero jugar»</td><td>Cada 12 horas</td><td>Real, comunidad de IGDB</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
             <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>

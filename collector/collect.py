@@ -70,6 +70,19 @@ EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGa
 STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
 INTEREST_OUT_PATH = ROOT / "web" / "data" / "interest.json"
 HWSURVEY_OUT_PATH = ROOT / "web" / "data" / "hwsurvey.json"
+TWITCH_OUT_PATH = ROOT / "web" / "data" / "twitch.json"
+IGDB_OUT_PATH = ROOT / "web" / "data" / "igdb.json"
+# Claves de una aplicación de Twitch (dev.twitch.tv/console). Sirven para Twitch y para IGDB.
+# Se leen de variables de entorno (en GitHub: secretos del repositorio); nunca se guardan en el código.
+TWITCH_CLIENT_ID = os.environ.get("TWITCH_CLIENT_ID", "").strip()
+TWITCH_CLIENT_SECRET = os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
+TWITCH_TOP = 15          # juegos más vistos que se miden
+TWITCH_PAGES = 3         # hasta 300 transmisiones por juego (las de más espectadores)
+IGDB_EVERY = 12 * 3600
+TWITCH_NOT_GAMES = {"Just Chatting", "IRL", "Music", "Art", "Talk Shows & Podcasts", "Sports", "Special Events", "ASMR",
+                    "Travel & Outdoors", "Pools, Hot Tubs, and Beaches", "Software and Game Development", "Science & Technology",
+                    "Makers & Crafting", "Food & Drink", "Slots", "Virtual Casino", "Politics", "Animals, Aquariums, and Zoos",
+                    "Fitness & Health", "Beauty & Body Art", "Co-working & Studying", "Games + Demos", "Retro", "Always On"}
 HWSURVEY_URL = "https://store.steampowered.com/hwsurvey/?platform=combined"
 HWSURVEY_EVERY = 24 * 3600  # Valve la publica una vez al mes, en los primeros días
 # Categorías de la encuesta: clave, nombre en la página, ¿orden natural (True) o por porcentaje?
@@ -191,6 +204,15 @@ def open_db():
             ts INTEGER PRIMARY KEY,
             in_match INTEGER,
             in_client INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS twitch (
+            ts INTEGER NOT NULL,
+            game_id TEXT NOT NULL,
+            name TEXT,
+            viewers INTEGER,
+            streams INTEGER,
+            es_viewers INTEGER,
+            PRIMARY KEY (ts, game_id)
         );
         CREATE INDEX IF NOT EXISTS idx_snap_app ON snapshots (appid, ts);
         """
@@ -720,6 +742,156 @@ def collect_hwsurvey():
     print(f"  Encuesta de Steam ({month}): Windows {os_totals.get('Windows', ['?'])[0]} %, Linux {os_totals.get('Linux', ['?'])[0]} %")
 
 
+_TWITCH_TOKEN = None
+
+
+def twitch_token():
+    """Token de aplicación (client credentials). Dura semanas; se pide uno por corrida."""
+    global _TWITCH_TOKEN
+    if _TWITCH_TOKEN is None:
+        body = urllib.parse.urlencode({"client_id": TWITCH_CLIENT_ID, "client_secret": TWITCH_CLIENT_SECRET,
+                                       "grant_type": "client_credentials"}).encode()
+        try:
+            req = urllib.request.Request("https://id.twitch.tv/oauth2/token", data=body, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as resp:
+                _TWITCH_TOKEN = json.load(resp).get("access_token") or ""
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            problem(f"  ! Twitch: no se pudo obtener el token ({exc}); revisa TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET")
+            _TWITCH_TOKEN = ""
+    return _TWITCH_TOKEN
+
+
+def twitch_get(path, params):
+    url = "https://api.twitch.tv/helix/" + path + "?" + urllib.parse.urlencode(params, doseq=True)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Client-Id": TWITCH_CLIENT_ID,
+                                                   "Authorization": "Bearer " + twitch_token()})
+        with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as resp:
+            return json.load(resp)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        problem(f"  ! Twitch {path}: {exc}")
+        return None
+
+
+def igdb_query(endpoint, body):
+    try:
+        req = urllib.request.Request("https://api.igdb.com/v4/" + endpoint, data=body.encode(),
+                                     headers={"User-Agent": USER_AGENT, "Client-ID": TWITCH_CLIENT_ID,
+                                              "Authorization": "Bearer " + twitch_token(), "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+            return json.load(resp)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        problem(f"  ! IGDB {endpoint}: {exc}")
+        return None
+
+
+def collect_twitch(db):
+    """Juegos más vistos en Twitch ahora: espectadores y transmisiones (API Helix). Se guarda cada hora en SQLite."""
+    if not (TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET):
+        print("  Twitch e IGDB: sin claves (TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET); se omiten")
+        return
+    if not twitch_token():
+        return
+    # La lista de Twitch mezcla categorías que no son juegos (Just Chatting, música, casino…): se quitan
+    top = (twitch_get("games/top", {"first": 40}) or {}).get("data") or []
+    top = [g for g in top if g.get("igdb_id") and g.get("name") not in TWITCH_NOT_GAMES][:TWITCH_TOP]
+    ts = int(time.time()) // 3600 * 3600
+    rows = []
+    for g in top:
+        viewers = streams = es = 0
+        cursor = None
+        for _ in range(TWITCH_PAGES):
+            params = {"game_id": g["id"], "first": 100}
+            if cursor:
+                params["after"] = cursor
+            d = twitch_get("streams", params) or {}
+            data = d.get("data") or []
+            for st in data:
+                v = st.get("viewer_count") or 0
+                viewers += v
+                streams += 1
+                if st.get("language") == "es":
+                    es += v
+            cursor = (d.get("pagination") or {}).get("cursor")
+            if not cursor or len(data) < 100:
+                break
+        rows.append((ts, g["id"], g.get("name"), viewers, streams, es))
+    if not rows:
+        problem("  ! Twitch: sin datos")
+        return
+    db.executemany("INSERT OR REPLACE INTO twitch VALUES (?,?,?,?,?,?)", rows)
+    db.commit()
+    meta = {g["id"]: {"igdb_id": g.get("igdb_id"), "box": g.get("box_art_url")} for g in top}
+    prev = read_json(TWITCH_OUT_PATH)
+    prev_meta = prev.get("meta") or {}
+    prev_meta.update(meta)
+    TWITCH_OUT_PATH.write_text(json.dumps({"meta": prev_meta}, ensure_ascii=False), encoding="utf-8")
+    print(f"  Twitch: {len(rows)} juegos, {sum(r[3] for r in rows):,} espectadores en sus transmisiones principales")
+
+
+def export_twitch(db):
+    """web/data/twitch.json: foto de la última hora, promedio de 7 días e historial por hora de los más vistos."""
+    last = db.execute("SELECT MAX(ts) FROM twitch").fetchone()[0]
+    if not last:
+        return
+    prev = read_json(TWITCH_OUT_PATH)
+    meta = prev.get("meta") or {}
+    now_rows = db.execute("SELECT game_id, name, viewers, streams, es_viewers FROM twitch WHERE ts = ? ORDER BY viewers DESC", (last,)).fetchall()
+    week = dict(db.execute("SELECT game_id, CAST(AVG(viewers) AS INTEGER) FROM twitch WHERE ts > ? GROUP BY game_id", (last - 7 * 86400,)).fetchall())
+    hist_ids = [r[0] for r in now_rows[:6]]
+    hist = {}
+    for gid in hist_ids:
+        hist[gid] = db.execute("SELECT ts, viewers FROM twitch WHERE game_id = ? AND ts > ? ORDER BY ts", (gid, last - 7 * 86400)).fetchall()
+    games = [{"id": gid, "name": name, "viewers": v, "streams": n, "es_viewers": es, "avg_7d": week.get(gid),
+              "igdb_id": (meta.get(gid) or {}).get("igdb_id")} for gid, name, v, n, es in now_rows]
+    out = {"meta": meta, "updated": last, "games": games, "history": {gid: [list(r) for r in rows] for gid, rows in hist.items()},
+           "history_since": db.execute("SELECT MIN(ts) FROM twitch").fetchone()[0],
+           "pages": TWITCH_PAGES, "source": "https://dev.twitch.tv/docs/api/reference/#get-streams"}
+    TWITCH_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def collect_igdb():
+    """IGDB (de Twitch): próximos lanzamientos con más seguidores y juegos más agregados a «Quiero jugar»."""
+    if not (TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET):
+        return
+    prev = read_json(IGDB_OUT_PATH)
+    now = int(time.time())
+    if now - prev.get("fetched_at", 0) < IGDB_EVERY or not twitch_token():
+        return
+    rel = igdb_query("release_dates", f"fields date,platform.name,game.id,game.name,game.slug,game.hypes;"
+                     f" where date >= {now} & date < {now + 45 * 86400} & game != null; sort date asc; limit 500;") or []
+    by_game = {}
+    for r in rel:
+        g = r.get("game") or {}
+        if not g.get("id"):
+            continue
+        e = by_game.setdefault(g["id"], {"name": g.get("name"), "slug": g.get("slug"), "hypes": g.get("hypes") or 0,
+                                         "date": r.get("date"), "platforms": []})
+        e["date"] = min(e["date"] or r.get("date"), r.get("date") or e["date"])
+        pl = (r.get("platform") or {}).get("name")
+        if pl and pl not in e["platforms"]:
+            e["platforms"].append(pl)
+    upcoming = sorted((g for g in by_game.values() if g["hypes"] > 0), key=lambda g: -g["hypes"])[:15]
+    upcoming.sort(key=lambda g: g["date"] or 0)
+    # PopScore de IGDB: el id del tipo «Want to Play» se busca por nombre
+    types = igdb_query("popularity_types", "fields id,name,popularity_source; limit 100;") or []
+    want_id = next((t["id"] for t in types if "want to play" in (t.get("name") or "").lower()), None)
+    want = []
+    if want_id:
+        prim = igdb_query("popularity_primitives", f"fields game_id,value; where popularity_type = {want_id}; sort value desc; limit 15;") or []
+        ids = [p["game_id"] for p in prim if p.get("game_id")]
+        names = {g["id"]: g for g in (igdb_query("games", f"fields name,slug,first_release_date; where id = ({','.join(map(str, ids))}); limit 15;") or [])} if ids else {}
+        want = [{"name": (names.get(p["game_id"]) or {}).get("name"), "slug": (names.get(p["game_id"]) or {}).get("slug"),
+                 "release": (names.get(p["game_id"]) or {}).get("first_release_date"), "value": p.get("value")}
+                for p in prim if names.get(p["game_id"])]
+    if not upcoming and not want:
+        problem("  ! IGDB: sin datos" + ("; se conservan los anteriores" if prev else ""))
+        return
+    IGDB_OUT_PATH.write_text(json.dumps({"fetched_at": now, "upcoming": upcoming, "want": want, "source": "https://www.igdb.com/"},
+                                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  IGDB: {len(upcoming)} próximos lanzamientos, {len(want)} en «Quiero jugar»")
+
+
 def collect(db):
     ts = int(time.time())
     charts = get_json(CHARTS_URL)
@@ -753,6 +925,8 @@ def collect(db):
     collect_fortnite(db)
     collect_interest()
     collect_hwsurvey()
+    collect_twitch(db)
+    collect_igdb()
 
     rows = []
     for appid in appids:
@@ -860,6 +1034,7 @@ def export(db):
     tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(OUT_PATH)
     export_fortnite(db)
+    export_twitch(db)
     print(f"  exportado {OUT_PATH.relative_to(ROOT)}")
 
 

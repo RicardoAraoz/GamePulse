@@ -101,6 +101,9 @@ jobs:
         continue-on-error: true
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          # Claves de una app de Twitch (también sirven para IGDB). Si no existen, se omiten esas fuentes.
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: python3 collector/collect.py --strict
 
       - name: Guardar historial
@@ -131,7 +134,7 @@ jobs:
           mkdir -p "$R/data" "$R/web/data"
           cp data/telemetria.db "$R/data/"
           [ -d data/estado ] && cp -r data/estado "$R/data/"
-          for f in steam xbox stores prices fortnite interest hwsurvey; do [ -f web/data/$f.json ] && cp web/data/$f.json "$R/web/data/"; done
+          for f in steam xbox stores prices fortnite interest hwsurvey twitch igdb; do [ -f web/data/$f.json ] && cp web/data/$f.json "$R/web/data/"; done
           cd "$R"
           git init -q -b respaldo
           git add -A

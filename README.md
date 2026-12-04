@@ -28,6 +28,8 @@ funciona sin internet.
 | `web/data/fortnite.json` | Jugadores de Fortnite por hora (historial en SQLite, tabla `fortnite`) e islas mejor clasificadas por género, de la Fortnite Data API de Epic |
 | `web/data/interest.json` | Visitas diarias en Wikipedia (es/en, API de Wikimedia), búsquedas de videojuegos en tendencia en Google (RSS de Trends, MX y EE.UU., 7 días) y top 10 de juegos para iPhone en México (feed clásico de Apple, sin documentar; puede desaparecer) |
 | `web/data/hwsurvey.json` | Encuesta mensual de hardware y software de Steam (página pública de Valve, sin API): tarjetas de video, RAM, VRAM, sistema, idioma, resolución y visores VR, más un historial por mes |
+| `web/data/twitch.json` | Espectadores por hora de los juegos más vistos en Twitch (API Helix; historial en SQLite, tabla `twitch`). Requiere claves |
+| `web/data/igdb.json` | Próximos lanzamientos con más seguidores y juegos más agregados a «Want to Play» en IGDB. Requiere claves |
 | `web/data/prices.json` | Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse; se renueva cada 6 horas |
 | `web/data/xbox.json` | Rankings de la tienda de Xbox (más populares y más deseados), que genera el recolector |
 | `web/data/platforms.json` | Consolas vendidas (Nintendo, Sony), PS5 por trimestre, curvas acumuladas desde el lanzamiento (Switch, Switch 2, PS4, PS5), cifras oficiales de editoras (`publishers`: Take-Two, Sony, Roblox, Circana) y precios oficiales de consolas y suscripciones (`official_prices`), usuarios de PlayStation y ranking de PS Store, capturados a mano |
@@ -149,3 +151,18 @@ En `web/data/platforms.json`, con la fecha de cada dato:
 - Tienda de Xbox: <https://www.xbox.com/en-US/games/browse> ordenada por «Most Popular» y «Most Wishlisted», filtrada a Xbox Series X|S. El recolector lee los datos que la página trae embebidos y guarda cada captura en la tabla `xbox_ranks`.
 
 Famitsu (`famitsu` en `platforms.json`): extracto breve del top semanal de Japón, capturado a mano con su fuente. Los términos de Famitsu prohíben copiar su sitio, así que no se lee de forma automática ni se reproduce la lista completa.
+
+## Claves de Twitch e IGDB (opcional)
+
+Las tarjetas de Twitch y de IGDB aparecen solas en cuanto hay datos; sin claves, el recolector las omite.
+
+1. En https://dev.twitch.tv/console registra una aplicación (Category: Analytics Tool, OAuth Redirect URL: `http://localhost`, Client Type: Confidential). Twitch pide tener activada la verificación en dos pasos.
+2. Copia el **Client ID** y genera un **Client Secret**.
+3. Guárdalos como secretos del repositorio (pide cada valor y no queda en el historial de la terminal):
+
+```bash
+gh secret set TWITCH_CLIENT_ID -R RicardoAraoz/GamePulse
+gh secret set TWITCH_CLIENT_SECRET -R RicardoAraoz/GamePulse
+```
+
+Para probar en local, expórtalos como variables de entorno antes de correr `collector/collect.py`. IGDB pide citar la fuente (enlace a IGDB.com), que ya está en la tarjeta.
