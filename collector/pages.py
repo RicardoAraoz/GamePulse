@@ -581,6 +581,101 @@ def write_about(web, base, updated_iso):
     return ["acerca/"]
 
 
+# ================================================================ fortnite
+
+GENRE_ES = {"survival": "Supervivencia", "strategy": "Estrategia", "sports-racing": "Deportes y carreras",
+            "simulation-tycoon": "Simulación y magnate", "shooter": "Disparos", "roleplaying-social": "Rol y social",
+            "roguelike": "Roguelike", "party-mini-games": "Fiesta y minijuegos", "music-rhythm": "Música y ritmo",
+            "horror": "Terror", "deathrun-platformer": "Deathrun y plataformas", "battle-royale": "Battle royale",
+            "adventure-rpg": "Aventura y RPG"}
+
+
+def ts_txt(ts):
+    """«4 de diciembre de 2026, 20:00 UTC»."""
+    d = datetime.fromtimestamp(ts, UTC)
+    return f"{fdate(d.date().isoformat())}, {d:%H:%M} UTC"
+
+
+def write_fortnite(web, base, f, updated_iso):
+    if not f or not f.get("history"):
+        return []
+    es_path = "fortnite/"
+    num = lambda v: f"{v:,}"
+    for lang in ("es", "en"):
+        i18n.set_lang(lang)
+        root, rel = i18n.rels(es_path)
+        title = T("Jugadores de Fortnite hoy: cuántos juegan ahora, pico y récord | GamePulse",
+                  "Fortnite player count today: players now, peak and record | GamePulse")
+        since = fdate(datetime.fromtimestamp(f["history_since"], UTC).date().isoformat())
+        ans = T(f"Fortnite tuvo {num(f['in_match'])} jugadores en partida y {num(f['in_client'])} con el juego abierto en la hora de "
+                f"{ts_txt(f['updated'])}, según Epic. En las últimas 24 horas llegó a {num(f['peak_24h'])} en partida; el máximo que "
+                f"GamePulse ha registrado es {num(f['record'])} ({ts_txt(f['record_ts'])}), con datos desde el {since}.",
+                f"Fortnite had {num(f['in_match'])} players in a match and {num(f['in_client'])} in the game in the hour of "
+                f"{ts_txt(f['updated'])}, according to Epic. In the last 24 hours it reached {num(f['peak_24h'])} in a match; the highest "
+                f"GamePulse has recorded is {num(f['record'])} ({ts_txt(f['record_ts'])}), with data since {since}.")
+        desc = cut(T(f"¿Cuántas personas juegan Fortnite? {num(f['in_match'])} en partida ahora, pico de 24 h y récord, con datos oficiales de Epic cada hora.",
+                     f"How many people play Fortnite? {num(f['in_match'])} in a match now, 24-hour peak and record, with official Epic data every hour."))
+        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), ("Fortnite", es_path)],
+                     about={"@type": "VideoGame", "name": "Fortnite", "publisher": {"@type": "Organization", "name": "Epic Games"}})
+        extra = f'  <script src="{root}vendor/echarts-5.5.1.min.js" defer></script>\n'
+        o = [head(title, desc, es_path, base, ld, extra=extra)]
+        o.append('  <main class="wrap game">\n' + crumbs(rel, ("Fortnite", None)))
+        o.append(f'    <section class="game-hero">\n      <h1>{T("Jugadores de Fortnite hoy", "Fortnite player count today")}</h1>\n'
+                 f'      <p class="lede">{e(ans)}</p>\n'
+                 f'      <p class="game-links"><a href="https://www.fortnite.com/" target="_blank" rel="noopener">fortnite.com</a></p>\n    </section>\n')
+        tiles = [(num(f["in_match"]), T("En partida", "In a match"), T("Máximo de la última hora", "Peak of the latest hour")),
+                 (num(f["in_client"]), T("Con el juego abierto", "In the game"), T("Incluye a quienes están en el menú", "Includes people in the menus")),
+                 (num(f["peak_24h"]), T("Pico de las últimas 24 h", "Peak in the last 24 h"), T("En partida", "In a match")),
+                 (num(f["record"]), T("Máximo registrado", "Highest recorded"), ts_txt(f["record_ts"]))]
+        o.append('    <div class="kpis game-kpis">\n')
+        for val, metric, note in tiles:
+            o.append(f'      <div class="kpi" data-brand="epic"><div class="kpi-platform">Fortnite</div><div class="kpi-value">{e(val)}</div>'
+                     f'<div class="kpi-metric">{e(metric)}</div><div class="kpi-note">{e(note)}</div></div>\n')
+        o.append("    </div>\n")
+        pts = [[r[0], r[1]] for r in f["history"]]
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Jugadores de Fortnite por hora", "Fortnite players per hour")}</h2>'
+                 f'<p class="sub">{T(f"Máximo de jugadores en partida en cada hora, desde el {since}.", f"Peak players in a match each hour, since {since}.")}</p></div>'
+                 f'<span class="badge badge-real">{T("Oficial", "Official")} · Epic</span></header>\n'
+                 f'      <div class="chart" id="gameChart" data-brand="epic" role="img" aria-label="{T("Línea con los jugadores de Fortnite por hora", "Line with Fortnite players per hour")}"></div>\n'
+                 f'      <script type="application/json" id="gameSeries">{json.dumps(pts)}</script>\n'
+                 f'      <footer class="card-foot"><span>{T("Epic guarda solo 7 días; GamePulse conserva cada hora para armar un historial más largo.", "Epic keeps only 7 days; GamePulse saves every hour to build a longer history.")}</span></footer>\n'
+                 "    </section>\n")
+        if f.get("genres"):
+            when = ts_txt(f["genres_at"])
+            o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Islas más jugadas por género", "Most played islands by genre")}</h2>'
+                     f'<p class="sub">{T(f"Las islas de creadores mejor clasificadas por Epic en cada género, con sus jugadores en la última hora ({when}).", f"The creator islands Epic ranks highest in each genre, with their players in the latest hour ({when}).")}</p></div></header>\n'
+                     f'      <div class="table-plain"><table><thead><tr><th>{T("Género", "Genre")}</th><th class="num">{T("Puesto", "Rank")}</th><th>{T("Isla", "Island")}</th>'
+                     f'<th>{T("Creador", "Creator")}</th><th class="num">{T("Jugadores", "Players")}</th></tr></thead><tbody>\n')
+            for g in f["genres"]:
+                gname = T(GENRE_ES.get(g["slug"], g["name"]), g["name"])
+                for i in g["islands"]:
+                    o.append(f'        <tr><td>{e(gname)}</td><td class="num">{i["rank"]}</td>'
+                             f'<td><a href="https://www.fortnite.com/@{e(i["creator"] or "")}/{e(i["code"])}" target="_blank" rel="noopener nofollow">{e(i["title"])}</a></td>'
+                             f'<td>{e(i["creator"] or "—")}</td><td class="num">{num(i["ccu"]) if i.get("ccu") is not None else "—"}</td></tr>\n')
+            o.append("      </tbody></table></div>\n")
+            o.append(f'      <footer class="card-foot"><span>{T("Epic ordena cada género con su propio criterio; el puesto no siempre coincide con quién tiene más jugadores. Los modos de Epic (Battle Royale, LEGO, Festival…) no están en esta API.", "Epic orders each genre by its own criteria; the rank doesn't always match who has the most players. Epic's own modes (Battle Royale, LEGO, Festival…) aren't in this API.")}</span></footer>\n')
+            o.append("    </section>\n")
+        qa = [(T("¿Cuántas personas juegan Fortnite ahora?", "How many people are playing Fortnite right now?"), ans),
+              (T("¿Qué diferencia hay entre «en partida» y «con el juego abierto»?", "What's the difference between “in a match” and “in the game”?"),
+               T("«En partida» cuenta a quienes están jugando una partida o isla; «con el juego abierto» suma también a quienes están en el menú o el lobby. Epic publica el máximo de cada hora para las dos cifras.",
+                 "“In a match” counts people playing a match or island; “in the game” also includes people in the menus or lobby. Epic publishes the hourly peak for both.")),
+              (T("¿Se puede comparar con los jugadores de Steam?", "Can it be compared with Steam players?"),
+               T("Solo de forma aproximada. Steam publica los jugadores de cada juego en el momento de la consulta; Epic publica el máximo de cada hora de todo Fortnite. Fortnite no está en Steam.",
+                 "Only roughly. Steam publishes each game's players at the moment of the query; Epic publishes the hourly peak for all of Fortnite. Fortnite isn't on Steam.")),
+              (T("¿De dónde salen los datos?", "Where does the data come from?"),
+               T("De la Fortnite Data API, una API pública y oficial de Epic Games. GamePulse la consulta cada hora.",
+                 "From the Fortnite Data API, an official public Epic Games API. GamePulse checks it every hour."))]
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Preguntas frecuentes", "FAQ")}</h2></div></header>\n')
+        for q, a in qa:
+            o.append(f'      <div class="qa"><h3>{e(q)}</h3><p>{e(a)}</p></div>\n')
+        o.append(f'      <footer class="card-foot"><span>{T("Fuente", "Source")}: <a href="{f["source"]}" target="_blank" rel="noopener">Fortnite Data API (Epic Games)</a>. '
+                 f'{T("Actualizado el", "Updated")} <time datetime="{updated_iso}">{fdate(updated_iso)}</time>.</span></footer>\n    </section>\n')
+        o.append("  </main>\n" + foot_html(es_path))
+        write(web, es_path, "".join(o))
+    i18n.set_lang("es")
+    return [es_path]
+
+
 def write_pages(web, base, load, root, analytics=""):
     """Escribe semanas, comparaciones y «Acerca de» en los dos idiomas. Devuelve las rutas en español
     (cada una existe también en inglés: i18n.to_lang). La analítica la pone games.head_html (games.ANALYTICS)."""
@@ -592,5 +687,6 @@ def write_pages(web, base, load, root, analytics=""):
         slugs = {}
     paths = write_weeks(web, base, root / "data" / "telemetria.db", load("stores.json"), slugs, root / "data" / "estado", now)
     paths += write_compare(web, base, load("platforms.json"), updated_iso)
+    paths += write_fortnite(web, base, load("fortnite.json"), updated_iso)
     paths += write_about(web, base, updated_iso)
     return paths

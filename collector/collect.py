@@ -68,6 +68,10 @@ WISHLIST_URL = ("https://store.steampowered.com/search/results/?query&start=0&co
 EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
                  "?locale=en-US&country=US&allowCountries=US")
 STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
+FORTNITE_API = "https://api.fortnite.com/ecosystem/v1"
+FORTNITE_OUT_PATH = ROOT / "web" / "data" / "fortnite.json"
+FORTNITE_GENRES_EVERY = 3 * 3600  # el ranking de islas por género se renueva cada 3 h (la API limita peticiones)
+FORTNITE_TOP = 3                   # islas por género
 USER_AGENT = "GamePulse/0.2 (recolector personal)"
 
 SERIES_TOP_N = 30  # juegos con serie temporal en el JSON
@@ -154,6 +158,11 @@ def open_db():
         CREATE TABLE IF NOT EXISTS online_peak (
             ms INTEGER PRIMARY KEY,
             peak INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS fortnite (
+            ts INTEGER PRIMARY KEY,
+            in_match INTEGER,
+            in_client INTEGER
         );
         CREATE INDEX IF NOT EXISTS idx_snap_app ON snapshots (appid, ts);
         """
@@ -415,6 +424,85 @@ def collect_prices(appids, names=None):
     print(f"  Precios de Steam: {len(mx)} juegos en MXN, {sum(1 for p in mx.values() if p[2] > 0)} con descuento")
 
 
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def collect_fortnite(db):
+    """Fortnite Data API (oficial de Epic, pública y sin clave).
+
+    - Jugadores de todo el ecosistema por hora: pico en partida (inMatch) y con el juego abierto (inClient).
+      La API solo guarda 7 días, así que el historial vive en SQLite.
+    - Islas de creadores mejor clasificadas en cada género (cada 3 h). Los modos propios de Epic (Battle Royale…)
+      no están en esta API."""
+    # Siempre se piden los 7 días que guarda Epic: así una corrida fallida no deja huecos en el historial
+    since = datetime.fromtimestamp(time.time() - 7 * 86400 + 3600, timezone.utc).strftime("%Y-%m-%dT%H:00:00.000Z")
+    data = get_json(f"{FORTNITE_API}/metrics/hour?from={since}")
+    if not data or not data.get("inMatchPeakCCU"):
+        problem("  ! Fortnite: sin datos del ecosistema")
+        return
+    client = {p["timestamp"]: p["value"] for p in data.get("inClientPeakCCU") or []}
+    rows = []
+    for p in data["inMatchPeakCCU"]:
+        ts = int(datetime.strptime(p["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp())
+        if p["value"] is not None:
+            rows.append((ts, p["value"], client.get(p["timestamp"])))
+    db.executemany("INSERT OR REPLACE INTO fortnite VALUES (?, ?, ?)", rows)
+    db.commit()
+
+    prev = read_json(FORTNITE_OUT_PATH)
+    genres, genres_at = prev.get("genres") or [], prev.get("genres_at") or 0
+    now = int(time.time())
+    if now - genres_at >= FORTNITE_GENRES_EVERY:
+        titles = {i["code"]: i for g in genres for i in g.get("islands", [])}
+        new_genres = []
+        for g in (get_json(f"{FORTNITE_API}/genres") or {}).get("data", []):
+            r = get_json(f"{FORTNITE_API}/genres/{g['slug']}/rankings?size={FORTNITE_TOP}") or {}
+            islands = []
+            for x in (r.get("data") or [])[:FORTNITE_TOP]:
+                code = x["islandCode"]
+                info = titles.get(code) or get_json(f"{FORTNITE_API}/islands/{code}") or {}
+                m = get_json(f"{FORTNITE_API}/islands/{code}/metrics/hour/peak-ccu") or {}
+                vals = [v["value"] for v in m.get("intervals") or [] if v.get("value") is not None]
+                islands.append({"code": code, "rank": x.get("rank"), "title": info.get("title") or code,
+                                "creator": info.get("creatorCode") or info.get("creator"),
+                                "ccu": vals[-1] if vals else None, "peak_24h": max(vals) if vals else None})
+                time.sleep(0.3)
+            if islands:
+                new_genres.append({"slug": g["slug"], "name": g.get("displayName") or g["slug"], "islands": islands})
+        if new_genres:
+            genres, genres_at = new_genres, now
+        else:
+            problem("  ! Fortnite: sin ranking de islas; se conserva el anterior")
+    export_fortnite(db, genres, genres_at)
+    print(f"  Fortnite: {rows[-1][1]:,} jugadores en partida (hora {datetime.fromtimestamp(rows[-1][0], timezone.utc):%H:%M} UTC)")
+
+
+def export_fortnite(db, genres=None, genres_at=None):
+    """web/data/fortnite.json: historial por hora (de SQLite), récord, pico de 24 h e islas por género."""
+    if genres is None:
+        prev = read_json(FORTNITE_OUT_PATH)
+        genres, genres_at = prev.get("genres") or [], prev.get("genres_at") or 0
+    rows = db.execute("SELECT ts, in_match, in_client FROM fortnite ORDER BY ts").fetchall()
+    if not rows:
+        return
+    last = rows[-1]
+    rec = max(rows, key=lambda r: r[1] or 0)
+    day = [r[1] for r in rows if r[0] > last[0] - 86400 and r[1] is not None]
+    payload = {
+        "updated": last[0], "in_match": last[1], "in_client": last[2],
+        "peak_24h": max(day) if day else None,
+        "record": rec[1], "record_ts": rec[0], "history_since": rows[0][0],
+        "history": [list(r) for r in rows[-24 * 120:]],  # hasta ~120 días por hora
+        "genres_at": genres_at, "genres": genres,
+        "source": "https://dev.epicgames.com/documentation/en-us/fortnite/using-fortnite-data-api-in-fortnite",
+    }
+    FORTNITE_OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def collect(db):
     ts = int(time.time())
     charts = get_json(CHARTS_URL)
@@ -445,6 +533,7 @@ def collect(db):
     if appids:
         names.update(dict(db.execute(f"SELECT appid, name FROM apps WHERE appid IN ({','.join('?' * len(appids))})", appids)))
     collect_prices(appids + [i["appid"] for i in items], names)
+    collect_fortnite(db)
 
     rows = []
     for appid in appids:
@@ -551,6 +640,7 @@ def export(db):
     tmp = OUT_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(OUT_PATH)
+    export_fortnite(db)
     print(f"  exportado {OUT_PATH.relative_to(ROOT)}")
 
 

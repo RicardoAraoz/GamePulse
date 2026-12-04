@@ -1044,5 +1044,245 @@
     ],
     "note": "Ventas acumuladas a tiendas (sell-in) al cierre de cada trimestre, mundial. Switch incluye Lite y OLED. El primer punto de Switch y de Switch 2 cubre menos de un mes de ventas. Las curvas de PS5 y PS4 suman los trimestres que publica Sony, redondeados a 0.1 M; Sony dejó de publicar trimestres de PS4 en marzo de 2022.",
     "note_en": "Cumulative units shipped to stores (sell-in) at the end of each quarter, worldwide. Switch includes Lite and OLED. The first Switch and Switch 2 points cover less than a month of sales. The PS5 and PS4 curves add up the quarters Sony publishes, rounded to 0.1 M; Sony stopped publishing PS4 quarters in March 2022."
+  },
+  "publishers": {
+    "captured_at": "2026-12-04",
+    "rows": [
+      {
+        "id": "gta5",
+        "name": "Grand Theft Auto V",
+        "value": "≈ 235 M",
+        "approx": true,
+        "what": "Unidades vendidas a tiendas y en digital, acumulado",
+        "what_en": "Units sold in, physical and digital, cumulative",
+        "as_of": "2026-11-20",
+        "source": "https://www.sec.gov/Archives/edgar/data/0000946581/000162828026075217/exhibit9918k.htm",
+        "source_name": "Take-Two (SEC)"
+      },
+      {
+        "id": "gta",
+        "name": "Saga Grand Theft Auto",
+        "name_en": "Grand Theft Auto series",
+        "value": "≈ 480 M",
+        "approx": true,
+        "what": "Unidades de toda la saga",
+        "what_en": "Units across the series",
+        "as_of": "2026-11-20",
+        "source": "https://www.sec.gov/Archives/edgar/data/0000946581/000162828026075217/exhibit9918k.htm",
+        "source_name": "Take-Two (SEC)"
+      },
+      {
+        "id": "gta6",
+        "name": "Grand Theft Auto VI",
+        "value": "32.5 M",
+        "what": "Unidades vendidas antes del lanzamiento (19 de noviembre de 2026); 3,790 millones de dólares en ventas el primer día, según Take-Two",
+        "what_en": "Units sold before launch (November 19, 2026); $3.79 billion in day-one retail sales, per Take-Two",
+        "as_of": "2026-11-20",
+        "source": "https://www.sec.gov/Archives/edgar/data/0000946581/000162828026075217/exhibit9918k.htm",
+        "source_name": "Take-Two (SEC)"
+      },
+      {
+        "id": "rdr2",
+        "name": "Red Dead Redemption 2",
+        "value": "> 85 M",
+        "approx": true,
+        "what": "Unidades vendidas a tiendas, acumulado",
+        "what_en": "Units sold in, cumulative",
+        "as_of": "2026-09-30",
+        "source": "https://www.sec.gov/Archives/edgar/data/946581/000162828026072254/ttwo-20260930.htm",
+        "source_name": "Take-Two 10-Q (SEC)"
+      },
+      {
+        "id": "rd",
+        "name": "Saga Red Dead",
+        "name_en": "Red Dead series",
+        "value": "≈ 118 M",
+        "approx": true,
+        "what": "Unidades de toda la saga",
+        "what_en": "Units across the series",
+        "as_of": "2026-11-20",
+        "source": "https://www.sec.gov/Archives/edgar/data/0000946581/000162828026075217/exhibit9918k.htm",
+        "source_name": "Take-Two (SEC)"
+      },
+      {
+        "id": "ps_soft",
+        "name": "Software de PS4 y PS5",
+        "name_en": "PS4 and PS5 software",
+        "value": "> 1,795 M",
+        "approx": true,
+        "what": "Juegos vendidos en total (físicos y digitales); 88.2 M en jul–sep 2026 frente a 80.3 M un año antes",
+        "what_en": "Total games sold (physical and digital); 88.2 M in Jul–Sep 2026 vs. 80.3 M a year earlier",
+        "as_of": "2026-09-30",
+        "source": "https://sonyinteractive.com/en/corporate/data.html",
+        "source_name": "Sony Interactive"
+      },
+      {
+        "id": "roblox",
+        "name": "Roblox",
+        "value": "138 M",
+        "what": "Usuarios activos al día en jul–sep 2026 (151.5 M un año antes, −9%); casi 34 mil millones de horas jugadas (−15%)",
+        "what_en": "Daily active users in Jul–Sep 2026 (151.5 M a year earlier, −9%); nearly 34 billion hours played (−15%)",
+        "as_of": "2026-09-30",
+        "source": "https://www.sec.gov/Archives/edgar/data/1315098/000162828026068235/ex991-q32026earningsshar.htm",
+        "source_name": "Roblox (SEC)"
+      }
+    ],
+    "circana": {
+      "month": "2026-10",
+      "source": "https://bsky.app/profile/matpiscatella.bsky.social",
+      "source_name": "Circana (Mat Piscatella)",
+      "top": [
+        "Call of Duty: Modern Warfare 4",
+        "Gears of War: E-Day",
+        "Star Wars: Galactic Racer",
+        "EA Sports FC 27",
+        "NBA 2K27"
+      ],
+      "console": "Nintendo Switch 2",
+      "spend": "4,200",
+      "spend_change": -12
+    }
+  },
+  "official_prices": {
+    "checked": "2026-12-04",
+    "consoles": [
+      {
+        "name": "Nintendo Switch 2",
+        "mx": null,
+        "us": 499.99,
+        "change": {
+          "from": 449.99,
+          "to": 499.99,
+          "effective": "2026-09-01"
+        },
+        "source": "https://www.nintendo.co.jp/corporate/release/en/2026/260508.html",
+        "source_name": "Nintendo"
+      },
+      {
+        "name": "Nintendo Switch 2 + Mario Kart World",
+        "mx": null,
+        "us": 549.99,
+        "source": "https://www.nintendo.com/us/store/products/nintendo-switch-2-system-123669/",
+        "source_name": "Nintendo"
+      },
+      {
+        "name": "PlayStation 5",
+        "mx": null,
+        "us": 649.99,
+        "change": {
+          "from": 549.99,
+          "to": 649.99,
+          "effective": "2026-04-02"
+        },
+        "source": "https://blog.playstation.com/2026/03/27/new-price-changes-for-ps5-ps5-pro-and-playstation-portal-remote-player/",
+        "source_name": "PlayStation Blog"
+      },
+      {
+        "name": "PlayStation 5 Digital Edition",
+        "mx": null,
+        "us": 599.99,
+        "change": {
+          "from": 499.99,
+          "to": 599.99,
+          "effective": "2026-04-02"
+        },
+        "source": "https://blog.playstation.com/2026/03/27/new-price-changes-for-ps5-ps5-pro-and-playstation-portal-remote-player/",
+        "source_name": "PlayStation Blog"
+      },
+      {
+        "name": "PlayStation 5 Pro",
+        "mx": null,
+        "us": 899.99,
+        "change": {
+          "from": 749.99,
+          "to": 899.99,
+          "effective": "2026-04-02"
+        },
+        "source": "https://blog.playstation.com/2026/03/27/new-price-changes-for-ps5-ps5-pro-and-playstation-portal-remote-player/",
+        "source_name": "PlayStation Blog"
+      }
+    ],
+    "subscriptions": [
+      {
+        "name": "Xbox Game Pass Ultimate",
+        "period": "mes",
+        "mx": 339,
+        "us": 22.99,
+        "source": "https://www.xbox.com/es-MX/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_us": "https://www.xbox.com/en-US/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_name": "Xbox"
+      },
+      {
+        "name": "Xbox Game Pass Premium",
+        "period": "mes",
+        "mx": 219,
+        "us": 14.99,
+        "source": "https://www.xbox.com/es-MX/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_us": "https://www.xbox.com/en-US/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_name": "Xbox"
+      },
+      {
+        "name": "Xbox Game Pass Essential",
+        "period": "mes",
+        "mx": 169,
+        "us": null,
+        "source": "https://www.xbox.com/es-MX/games/store/xbox-game-pass-essential/CFQ7TTC0K5DJ",
+        "source_name": "Xbox"
+      },
+      {
+        "name": "PC Game Pass",
+        "period": "mes",
+        "mx": 209,
+        "us": 13.99,
+        "source": "https://www.xbox.com/es-MX/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_us": "https://www.xbox.com/en-US/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
+        "source_name": "Xbox"
+      },
+      {
+        "name": "PlayStation Plus Essential",
+        "period": "año",
+        "mx": null,
+        "us": 79.99,
+        "source": "https://www.playstation.com/en-us/ps-plus/",
+        "source_name": "PlayStation"
+      },
+      {
+        "name": "PlayStation Plus Extra",
+        "period": "año",
+        "mx": null,
+        "us": 134.99,
+        "source": "https://www.playstation.com/en-us/ps-plus/",
+        "source_name": "PlayStation"
+      },
+      {
+        "name": "PlayStation Plus Premium",
+        "period": "año",
+        "mx": null,
+        "us": 159.99,
+        "source": "https://www.playstation.com/en-us/ps-plus/",
+        "source_name": "PlayStation"
+      },
+      {
+        "name": "Nintendo Switch Online",
+        "period": "año",
+        "mx": 409,
+        "us": 19.99,
+        "source": "https://www.nintendo.com/es-mx/online/compare-memberships/",
+        "source_us": "https://www.nintendo.com/us/online/compare-memberships/",
+        "source_name": "Nintendo"
+      },
+      {
+        "name": "Nintendo Switch Online + Paquete de expansión",
+        "name_en": "Nintendo Switch Online + Expansion Pack",
+        "period": "año",
+        "mx": 1029,
+        "us": 49.99,
+        "source": "https://www.nintendo.com/es-mx/online/compare-memberships/",
+        "source_us": "https://www.nintendo.com/us/online/compare-memberships/",
+        "source_name": "Nintendo"
+      }
+    ],
+    "note": "Solo precios publicados en páginas o anuncios oficiales. En México, PS Store cobra en pesos desde agosto de 2026 con el IVA aparte, pero Sony aún no publica precios en pesos de PS5 ni de PS Plus; Xbox no muestra precios en pesos de sus consolas. Los precios de EE.UU. no incluyen impuestos.",
+    "note_en": "Only prices published on official pages or announcements. In Mexico, PS Store charges in pesos since August 2026 with VAT added at checkout, but Sony hasn't published peso prices for PS5 or PS Plus yet; Xbox doesn't show peso prices for its consoles. US prices exclude sales tax."
   }
 }

@@ -30,7 +30,7 @@
   function draw() {
     if (!el || !dataEl || !window.echarts) return;
     const s = getComputedStyle(root), v = (n) => s.getPropertyValue(n).trim();
-    const c = { steam: v("--brand-steam"), ink: v("--ink"), ink2: v("--ink-2"), ink3: v("--ink-3"), grid: v("--grid"), axis: v("--axis"), surface: v("--surface"), border: v("--hairline"), font: v("--font") };
+    const c = { steam: v(`--brand-${el.dataset.brand || "steam"}`), ink: v("--ink"), ink2: v("--ink-2"), ink3: v("--ink-3"), grid: v("--grid"), axis: v("--axis"), surface: v("--surface"), border: v("--hairline"), font: v("--font") };
     const pts = JSON.parse(dataEl.textContent).map(([t, n]) => [t * 1000, n]);
     const EN = root.lang === "en", LOC = EN ? "en-US" : "es-MX";
     const NF = new Intl.NumberFormat(LOC);

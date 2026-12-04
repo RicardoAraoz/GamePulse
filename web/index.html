@@ -218,6 +218,14 @@
     },
     {
      "@type": "Question",
+     "name": "¿Cuántas copias ha vendido GTA V?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Take-Two reporta casi 235 millones de unidades de Grand Theft Auto V al 20 de noviembre de 2026. GTA VI vendió 32.5 millones antes de su lanzamiento, el 19 de noviembre de 2026. Fuente: Take-Two (comunicado ante la SEC)."
+     }
+    },
+    {
+     "@type": "Question",
      "name": "¿Qué juego está gratis en Epic Games Store esta semana?",
      "acceptedAnswer": {
       "@type": "Answer",
@@ -250,10 +258,13 @@
       <nav class="nav" aria-label="Secciones">
         <a href="#consolas">Consolas</a>
         <a href="#xbox">Xbox</a>
+        <a href="#cifras">Cifras</a>
+        <a href="#precios">Precios</a>
         <a href="#populares">Lo más popular</a>
         <a href="#vendidos">Más vendidos</a>
         <a href="#ofertas">Ofertas</a>
         <a href="#deseados">Deseados</a>
+        <a href="#fortnite">Fortnite</a>
         <a href="#nintendo">Nintendo</a>
         <a href="#steam">Steam</a>
         <a href="#preguntas">Datos clave</a>
@@ -357,6 +368,36 @@
       <div class="est-grid" id="xboxEst"></div>
     </section>
 
+    <!-- B3. Cifras oficiales de juegos y editoras -->
+    <section class="card" id="cifras">
+      <header class="card-head">
+        <div>
+          <h2>Juegos más vendidos: cifras oficiales</h2>
+          <p class="sub">Lo que publican las propias empresas sobre sus juegos más grandes, con la fecha y la fuente de cada cifra.</p>
+        </div>
+        <span class="badge badge-real">Oficial · empresas</span>
+      </header>
+      <div class="table-plain" id="pubTable"></div>
+      <p class="sub" id="circanaTxt"></p>
+      <footer class="card-foot">
+        <span>«≈» y «&gt;» son las palabras de cada empresa («nearly», «more than»). Las unidades son ventas a tiendas y digitales (sell-in), no jugadores. Se actualizan a mano cuando cada empresa publica resultados.</span>
+      </footer>
+    </section>
+
+    <!-- B4. Precios oficiales -->
+    <section class="card" id="precios">
+      <header class="card-head">
+        <div>
+          <h2>Precios oficiales de consolas y suscripciones</h2>
+          <p class="sub">Precio de lista en México (pesos) y en EE.UU. (dólares), según cada empresa, con el último aumento.</p>
+        </div>
+        <span class="badge badge-real">Oficial · empresas</span>
+      </header>
+      <div class="table-plain" id="priceHw"></div>
+      <div class="table-plain" id="priceSubs"></div>
+      <footer class="card-foot"><span id="priceNote"></span></footer>
+    </section>
+
     <!-- C. Lo más popular en cada plataforma -->
     <section class="card" id="populares">
       <header class="card-head">
@@ -455,8 +496,26 @@
       </header>
       <div class="epic-grid" id="epicFree"></div>
       <footer class="card-foot">
-        <span>Epic no publica jugadores ni ventas por juego, y sus listas de más vendidos no se pueden leer de forma automática. Lo que sí expone abiertamente es su promoción semanal. Fuente: <a href="https://store.epicgames.com/en-US/free-games" target="_blank" rel="noopener">Epic · Free Games</a>.</span>
+        <span>Epic no publica jugadores ni ventas de los juegos de su tienda (sí de Fortnite: ve la sección siguiente), y sus listas de más vendidos no se pueden leer de forma automática. Lo que sí expone abiertamente es su promoción semanal. Fuente: <a href="https://store.epicgames.com/en-US/free-games" target="_blank" rel="noopener">Epic · Free Games</a>.</span>
       </footer>
+    </section>
+
+    <!-- D3. Fortnite -->
+    <section class="card" id="fortnite">
+      <header class="card-head">
+        <div>
+          <h2>Jugadores de Fortnite ahora</h2>
+          <p class="sub" id="fnSub">Cuántas personas juegan Fortnite en cada hora, según Epic.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Epic</span>
+      </header>
+      <div class="chart" id="chartFortnite" role="img" aria-label="Líneas con los jugadores de Fortnite por hora"></div>
+      <p class="sub fn-vs" id="fnVs"></p>
+      <footer class="card-foot">
+        <span>Epic publica el máximo de cada hora en todo Fortnite (sus modos y las islas de creadores). «En partida» cuenta a quienes están jugando; «con el juego abierto», también a quienes están en el menú. Steam cuenta jugadores por juego, así que la comparación es aproximada. Fuente: <a href="https://dev.epicgames.com/documentation/en-us/fortnite/using-fortnite-data-api-in-fortnite" target="_blank" rel="noopener">Fortnite Data API</a>. <a href="fortnite/">Islas más jugadas por género</a>.</span>
+        <button type="button" class="link-btn" data-table="chartFortnite">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartFortnite" hidden></div>
     </section>
 
     <!-- 4. Nintendo -->
@@ -594,6 +653,7 @@
       <div class="qa"><h3>¿Cuántos usuarios activos tiene PlayStation?</h3><p>PlayStation tuvo 127 millones de usuarios activos al mes en septiembre de 2026, contando cuentas de PS4 y PS5. Fuente: Sony.</p></div>
       <div class="qa"><h3>¿Cuántos suscriptores tiene Xbox Game Pass?</h3><p>Xbox Game Pass tenía 34 millones según Microsoft en febrero de 2024; unos 30 millones en julio de 2026 según The Wall Street Journal, sin confirmar por Microsoft. Es la última cifra pública de Game Pass.</p></div>
       <div class="qa"><h3>¿Cuál es el juego más vendido de Nintendo Switch 2?</h3><p>Mario Kart World es el juego más vendido de Nintendo Switch 2, con 16.48 millones de unidades al 30 de septiembre de 2026. Fuente: Nintendo IR.</p></div>
+      <div class="qa"><h3>¿Cuántas copias ha vendido GTA V?</h3><p>Take-Two reporta casi 235 millones de unidades de Grand Theft Auto V al 20 de noviembre de 2026. GTA VI vendió 32.5 millones antes de su lanzamiento, el 19 de noviembre de 2026. Fuente: Take-Two (comunicado ante la SEC).</p></div>
       <div class="qa"><h3>¿Qué juego está gratis en Epic Games Store esta semana?</h3><p>Strange Antiquities se puede obtener gratis en Epic Games Store hasta el 10 de diciembre de 2026. Fuente: Epic Games Store.</p></div>
       <!-- RESUMEN:FIN -->
     </section>
@@ -628,6 +688,7 @@
             <tr><td>Steam Top Wishlisted</td><td>Ranking de juegos más deseados</td><td>Cada corrida del recolector</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos (mundial, EE.UU. y España), con el puesto de la semana anterior; Steam no la publica para México</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Tienda de Steam (precios)</td><td>Precio y descuento en México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse</td><td>Cada 6 horas</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
             <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>

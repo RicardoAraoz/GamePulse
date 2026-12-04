@@ -268,6 +268,7 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; letter-spacing:
 th, td { border: 1px solid var(--ink); padding: 7px 10px; text-align: left; vertical-align: top; }
 th { font-weight: 700; }
 td.num, th.num { text-align: right; }
+.table-plain td.num { white-space: nowrap; }
 
 .prose .fine { color: var(--ink-3); font-size: 13px; margin: 14px 0 4px; }
 

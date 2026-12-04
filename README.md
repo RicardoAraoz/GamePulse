@@ -25,9 +25,10 @@ funciona sin internet.
 | `web/data/steam.json` | Datos de Steam que genera el recolector |
 | `web/data/nintendo.json` | Ventas oficiales de juegos de Nintendo, capturadas a mano |
 | `web/data/stores.json` | Steam más vendidos de la semana (mundial, EE.UU. y España) y más deseados, y juegos gratis de Epic, que genera el recolector |
+| `web/data/fortnite.json` | Jugadores de Fortnite por hora (historial en SQLite, tabla `fortnite`) e islas mejor clasificadas por género, de la Fortnite Data API de Epic |
 | `web/data/prices.json` | Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse; se renueva cada 6 horas |
 | `web/data/xbox.json` | Rankings de la tienda de Xbox (más populares y más deseados), que genera el recolector |
-| `web/data/platforms.json` | Consolas vendidas (Nintendo, Sony), PS5 por trimestre, curvas acumuladas desde el lanzamiento (Switch, Switch 2, PS4, PS5), usuarios de PlayStation y ranking de PS Store, capturados a mano |
+| `web/data/platforms.json` | Consolas vendidas (Nintendo, Sony), PS5 por trimestre, curvas acumuladas desde el lanzamiento (Switch, Switch 2, PS4, PS5), cifras oficiales de editoras (`publishers`: Take-Two, Sony, Roblox, Circana) y precios oficiales de consolas y suscripciones (`official_prices`), usuarios de PlayStation y ranking de PS Store, capturados a mano |
 | `web/vendor/echarts-5.5.1.min.js` | Librería de gráficas (Apache 2.0) |
 
 ## Uso
@@ -138,6 +139,7 @@ En `web/data/platforms.json`, con la fecha de cada dato:
 - El pico de jugadores y el puesto de la semana anterior vienen del corte diario de Steam, que llega con unos 2 días de retraso.
 - Nintendo IR: Top Selling Title Sales Units.
 - Steam más vendidos: `IStoreTopSellersService/GetWeeklyTopSellers` (sin key), por ingresos de la semana. Sin país en el nivel superior da la lista mundial; con `country_code` arriba da la de ese país (EE.UU., España…). Para México, Argentina, Chile y Colombia Steam responde vacío.
+- Fortnite: `api.fortnite.com/ecosystem/v1` (pública, sin clave): `/metrics/hour` (7 días) y `/genres/{slug}/rankings`. Los modos propios de Epic no están en esta API.
 - Steam precios: `store.steampowered.com/api/appdetails?filters=price_overview&cc=mx|us` (varios juegos por llamada, sin key).
 - Steam más deseados: búsqueda «Top Wishlisted» de la tienda (`filter=popularwishlist`).
 - Epic Games Store: promoción semanal de juegos gratis (`freeGamesPromotions`). Epic no publica jugadores ni ventas, y sus listas de más vendidos bloquean la lectura automática.

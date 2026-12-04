@@ -195,6 +195,14 @@ def qa_pairs():
                          f"al {fdate(sw2['as_of'])}. Fuente: Nintendo IR.",
                          f"{t['name']} is the best-selling Nintendo Switch 2 game, with {mill(t['units'], 2)} units "
                          f"as of {fdate(sw2['as_of'])}. Source: Nintendo IR.")))
+    pub = {r["id"]: r for r in ((plat or {}).get("publishers") or {}).get("rows", [])}
+    if "gta5" in pub and "gta6" in pub:
+        g5, g6 = pub["gta5"], pub["gta6"]
+        qa.append((T("¿Cuántas copias ha vendido GTA V?", "How many copies has GTA V sold?"),
+                   T(f"Take-Two reporta casi 235 millones de unidades de Grand Theft Auto V al {fdate(g5['as_of'])}. "
+                     "GTA VI vendió 32.5 millones antes de su lanzamiento, el 19 de noviembre de 2026. Fuente: Take-Two (comunicado ante la SEC).",
+                     f"Take-Two reports nearly 235 million units of Grand Theft Auto V as of {fdate(g5['as_of'])}. "
+                     "GTA VI sold 32.5 million before its November 19, 2026 launch. Source: Take-Two (SEC filing).")))
     if stores and stores.get("epic_free") and stores["epic_free"]["current"]:
         names = T(" y ", " and ").join(g["name"] for g in stores["epic_free"]["current"])
         g = stores["epic_free"]["current"][0]

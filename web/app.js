@@ -35,6 +35,7 @@
     psRegion: "us",
     sellRegion: "global",
     prices: null,
+    fortnite: null,
   };
   const charts = {};
 
@@ -51,7 +52,7 @@
       series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
       pos: v("--div-pos"), neg: v("--div-neg"), good: v("--good-text"), bad: v("--bad-text"),
       brand: { Nintendo: v("--brand-nintendo"), Sony: v("--brand-sony"), Microsoft: v("--brand-xbox"),
-        nintendo: v("--brand-nintendo"), sony: v("--brand-sony"), xbox: v("--brand-xbox"), steam: v("--brand-steam") },
+        nintendo: v("--brand-nintendo"), sony: v("--brand-sony"), xbox: v("--brand-xbox"), steam: v("--brand-steam"), epic: v("--brand-epic") },
       nin: { "3ds": v("--nin-1"), wiiu: v("--nin-2"), switch: v("--nin-3"), switch2: v("--nin-4") },
     };
   }
@@ -252,6 +253,80 @@
           endLabel: { show: !narrow(), color: c.ink2, fontFamily: c.font, fontSize: 11.5, backgroundColor: c.surface, padding: [2, 4], borderRadius: 4, offset: x.id === "switch2" ? [0, -14] : [0, 0], formatter: () => `${x.name.replace("Nintendo ", "").replace("PlayStation ", "PS")} ${NC1.format(last[1])} M` },
           data: x.points.map((pt) => [pt[0], pt[1]]) };
       }),
+    }, true);
+  }
+
+  // ---------- Cifras oficiales de editoras ----------
+  function renderPublishers() {
+    const pb = state.plat && state.plat.publishers;
+    if (!pb) return;
+    $("#pubTable").innerHTML = `<table><thead><tr><th>${L("Juego o plataforma", "Game or platform")}</th><th class="num">${L("Cifra", "Figure")}</th><th>${L("Qué es", "What it is")}</th><th>${L("Dato al", "As of")}</th><th>${L("Fuente", "Source")}</th></tr></thead><tbody>` +
+      pb.rows.map((r) => `<tr><td>${gl(L(r.name, r.name_en || r.name))}</td><td class="num">${esc(r.value)}</td><td>${esc(L(r.what, r.what_en))}</td><td>${dLong(r.as_of)}</td>` +
+        `<td><a href="${r.source}" target="_blank" rel="noopener">${esc(r.source_name)}</a></td></tr>`).join("") + "</tbody></table>";
+    const c = pb.circana;
+    if (c) {
+      const [y, m] = c.month.split("-").map(Number);
+      const mes = `${MONTHS[m - 1]}${L(" de ", " ")}${y}`;
+      $("#circanaTxt").innerHTML = L(
+        `En EE.UU., los juegos más vendidos de ${mes} según Circana fueron: ${c.top.map((n, i) => `${i + 1}. ${gl(n)}`).join(", ")}. La consola más vendida fue ${esc(c.console)} y el gasto total en videojuegos fue de ${c.spend} millones de dólares (${pctTxt(c.spend_change)} frente al año anterior). Fuente: <a href="${c.source}" target="_blank" rel="noopener">${esc(c.source_name)}</a>.`,
+        `In the US, the best-selling games of ${mes} according to Circana were: ${c.top.map((n, i) => `${i + 1}. ${gl(n)}`).join(", ")}. The best-selling console was ${esc(c.console)} and total video game spending was $${c.spend} million (${pctTxt(c.spend_change)} year over year). Source: <a href="${c.source}" target="_blank" rel="noopener">${esc(c.source_name)}</a>.`);
+    }
+  }
+
+  // ---------- Precios oficiales ----------
+  function renderOfficialPrices() {
+    const op = state.plat && state.plat.official_prices;
+    if (!op) return;
+    const n2 = new Intl.NumberFormat(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 2 });
+    const mx = (v) => (v == null ? "—" : `${EN ? "MX$" : "$"}${n0.format(v)}`);
+    const us = (v) => (v == null ? "—" : `US$${n2.format(v)}`);
+    const src = (r) => `<a href="${r.source}" target="_blank" rel="noopener">${esc(r.source_name)}</a>` +
+      (r.source_us ? ` (<a href="${r.source_us}" target="_blank" rel="noopener">${L("EE.UU.", "US")}</a>)` : "");
+    $("#priceHw").innerHTML = `<table><thead><tr><th>${L("Consola", "Console")}</th><th class="num">${L("México", "Mexico")}</th><th class="num">${L("EE.UU.", "US")}</th><th>${L("Último cambio", "Latest change")}</th><th>${L("Fuente", "Source")}</th></tr></thead><tbody>` +
+      op.consoles.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${mx(r.mx)}</td><td class="num">${us(r.us)}</td>` +
+        `<td>${r.change ? L(`${us(r.change.from)} → ${us(r.change.to)} desde el ${dLong(r.change.effective)}`, `${us(r.change.from)} → ${us(r.change.to)} from ${dLong(r.change.effective)}`) : "—"}</td><td>${src(r)}</td></tr>`).join("") + "</tbody></table>";
+    const per = (p) => ({ mes: L("al mes", "per month"), "año": L("al año", "per year") }[p] || p);
+    $("#priceSubs").innerHTML = `<table><thead><tr><th>${L("Suscripción", "Subscription")}</th><th>${L("Periodo", "Period")}</th><th class="num">${L("México", "Mexico")}</th><th class="num">${L("EE.UU.", "US")}</th><th>${L("Fuente", "Source")}</th></tr></thead><tbody>` +
+      op.subscriptions.map((r) => `<tr><td>${esc(L(r.name, r.name_en || r.name))}</td><td>${per(r.period)}</td><td class="num">${mx(r.mx)}</td><td class="num">${us(r.us)}</td><td>${src(r)}</td></tr>`).join("") + "</tbody></table>";
+    $("#priceNote").textContent = L(`${op.note} «—» = sin precio oficial publicado. Revisado el ${dLong(op.checked)}.`,
+      `${op.note_en} “—” = no official price published. Checked ${dLong(op.checked)}.`);
+  }
+
+  // ---------- Fortnite ----------
+  function renderFortnite() {
+    const f = state.fortnite;
+    if (!f || !f.history || f.history.length < 2) { emptyState("chartFortnite", L("Sin datos todavía", "No data yet"), ""); return; }
+    const c = css(), col = c.brand.epic;
+    const H = (ts) => new Date(ts * 1000);
+    $("#fnSub").textContent = L(
+      `${NF.format(f.in_match)} jugadores en partida y ${NF.format(f.in_client)} con el juego abierto (máximo de la hora de ${DT.format(H(f.updated))}). ` +
+      `Pico de 24 h: ${NF.format(f.peak_24h)} · máximo registrado: ${NF.format(f.record)} (${DT.format(H(f.record_ts))}).`,
+      `${NF.format(f.in_match)} players in a match and ${NF.format(f.in_client)} in the game (peak of the hour starting ${DT.format(H(f.updated))}). ` +
+      `24-hour peak: ${NF.format(f.peak_24h)} · highest recorded: ${NF.format(f.record)} (${DT.format(H(f.record_ts))}).`);
+    const top = state.steam && state.steam.games.filter((g) => g.current != null).sort((a, b) => b.current - a.current)[0];
+    $("#fnVs").textContent = top ? L(
+      `Para comparar: el juego más jugado de Steam ahora, ${top.name}, tiene ${NF.format(top.current)} jugadores; Fortnite en partida tiene ${NC1.format(f.in_match / top.current)} veces más.`,
+      `For comparison: Steam's most played game right now, ${top.name}, has ${NF.format(top.current)} players; Fortnite in a match has ${NC1.format(f.in_match / top.current)} times as many.`) : "";
+    const ch = chart("chartFortnite");
+    ch.setOption({
+      animationDuration: 500,
+      grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
+      legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 18, itemHeight: 3, textStyle: { color: c.ink2, fontFamily: c.font, fontSize: 12 } },
+      tooltip: { ...baseTooltip(c), trigger: "axis", axisPointer: { type: "line", lineStyle: { color: c.axis, width: 1 } },
+        formatter: (ps) => `<div style="color:${c.ink2};margin-bottom:4px">${DT.format(new Date(ps[0].value[0]))}</div>` +
+          ps.map((p) => tipRow(p.seriesIndex ? null : col, p.seriesName, NF.format(p.value[1]))).join("") },
+      xAxis: { type: "time", axisLabel: { color: c.ink3, fontFamily: c.font, fontSize: 11.5, hideOverlap: true },
+        axisLine: { lineStyle: { color: c.axis } }, axisTick: { show: false }, splitLine: { show: false } },
+      yAxis: { ...valAxis(c, (v) => `${NC1.format(v / 1e6)} M`) },
+      series: [
+        { name: L("En partida", "In a match"), type: "line", showSymbol: false, smooth: 0.2, lineStyle: { width: 2, color: col },
+          itemStyle: { color: col, borderColor: c.surface, borderWidth: 2 }, areaStyle: { color: col, opacity: 0.08 },
+          data: f.history.map((r) => [r[0] * 1000, r[1]]) },
+        { name: L("Con el juego abierto", "In the game"), type: "line", showSymbol: false, smooth: 0.2, lineStyle: { width: 2, type: [5, 4], color: c.ink3 },
+          itemStyle: { color: c.ink3, borderColor: c.surface, borderWidth: 2 },
+          data: f.history.filter((r) => r[2] != null).map((r) => [r[0] * 1000, r[2]]) },
+      ],
     }, true);
   }
 
@@ -742,6 +817,10 @@
       return `<table><thead><tr><th>${L("Consola", "Console")}</th><th>${L("Al", "As of")}</th><th class="num">${L("Meses a la venta", "Months on sale")}</th><th class="num">${L("Millones acumulados", "Cumulative millions")}</th></tr></thead><tbody>` +
         lc.series.flatMap((x) => x.points.map((pt) => `<tr><td>${esc(x.name)}</td><td>${dLong(pt[2])}</td><td class="num">${NC1.format(pt[0])}</td><td class="num">${NC2.format(pt[1])}</td></tr>`)).join("") + "</tbody></table>";
     }
+    if (id === "chartFortnite") {
+      return `<table><thead><tr><th>${L("Hora", "Hour")}</th><th class="num">${L("En partida", "In a match")}</th><th class="num">${L("Con el juego abierto", "In the game")}</th></tr></thead><tbody>` +
+        state.fortnite.history.slice(-48).reverse().map((r) => `<tr><td>${DT.format(new Date(r[0] * 1000))}</td><td class="num">${NF.format(r[1])}</td><td class="num">${r[2] == null ? "—" : NF.format(r[2])}</td></tr>`).join("") + "</tbody></table>";
+    }
     if (id === "chartPs5q") {
       return L(`<table><thead><tr><th>Año fiscal</th><th class="num">T1 abr–jun</th><th class="num">T2 jul–sep</th><th class="num">T3 oct–dic</th><th class="num">T4 ene–mar</th></tr></thead><tbody>`,
         `<table><thead><tr><th>Fiscal year</th><th class="num">Q1 Apr–Jun</th><th class="num">Q2 Jul–Sep</th><th class="num">Q3 Oct–Dec</th><th class="num">Q4 Jan–Mar</th></tr></thead><tbody>`) +
@@ -774,9 +853,10 @@
   // ---------- Render general ----------
   function renderAll() {
     renderKpis();
-    if (state.plat) { renderHw(); renderPs5q(); renderLaunch(); renderXbox(); }
+    if (state.plat) { renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); }
     if (state.stores) { renderSellers(); renderEpic(); }
     if (state.prices) renderDeals();
+    if (state.fortnite) renderFortnite();
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -838,7 +918,7 @@
     try {
       const r = await fetch(`${ROOT}data/platforms.json?d=${new Date().toISOString().slice(0, 10)}`);
       state.plat = await r.json();
-      renderKpis(); renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderBoard();
+      renderKpis(); renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); renderBoard();
     } catch (e) {
       ["chartHw", "chartPs5q", "chartLaunch", "chartXbox"].forEach((id) => emptyState(id, L("Sin datos de plataformas", "No platform data"), L(" No se pudo leer data/platforms.json.", " Couldn't read data/platforms.json.")));
     }
@@ -859,6 +939,15 @@
       state.stores = await r.json();
     } catch (e) { state.stores = null; }
     renderSellers(); renderWish(); renderEpic(); renderStale();
+  }
+
+  async function loadFortnite() {
+    try {
+      const r = await fetch(`${ROOT}data/fortnite.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      state.fortnite = await r.json();
+    } catch (e) { state.fortnite = null; }
+    renderFortnite();
   }
 
   async function loadPrices() {
@@ -934,8 +1023,9 @@
     loadXbox();
     loadStores();
     loadPrices();
+    loadFortnite();
     loadGames();
-    setInterval(() => { loadSteam(false); loadXbox(); loadStores(); }, 5 * 60 * 1000);
+    setInterval(() => { loadSteam(false); loadXbox(); loadStores(); loadFortnite(); }, 5 * 60 * 1000);
   }
   start();
 })();

@@ -93,6 +93,19 @@ BODY = [
     ('aria-label="Región de PS Store"', 'aria-label="PS Store region"'),
     ("PS Store EE.UU./Canadá</button>", "PS Store US/Canada</button>"),
     ("PS Store Europa</button>", "PS Store Europe</button>"),
+    # Cifras oficiales
+    ('<a href="#cifras">Cifras</a>', '<a href="#cifras">Figures</a>'),
+    ("<h2>Juegos más vendidos: cifras oficiales</h2>", "<h2>Best-selling games: official figures</h2>"),
+    ("Lo que publican las propias empresas sobre sus juegos más grandes, con la fecha y la fuente de cada cifra.",
+     "What the companies themselves publish about their biggest games, with the date and source of each figure."),
+    ("Oficial · empresas</span>", "Official · companies</span>"),
+    ("«≈» y «&gt;» son las palabras de cada empresa («nearly», «more than»). Las unidades son ventas a tiendas y digitales (sell-in), no jugadores. Se actualizan a mano cuando cada empresa publica resultados.",
+     "“≈” and “&gt;” are each company's own words (“nearly”, “more than”). Units are sales to stores and digital (sell-in), not players. Updated by hand when each company reports results."),
+    # Precios oficiales
+    ('<a href="#precios">Precios</a>', '<a href="#precios">Prices</a>'),
+    ("<h2>Precios oficiales de consolas y suscripciones</h2>", "<h2>Official console and subscription prices</h2>"),
+    ("Precio de lista en México (pesos) y en EE.UU. (dólares), según cada empresa, con el último aumento.",
+     "List price in Mexico (pesos) and the US (dollars), according to each company, with the latest increase."),
     # Vendidos
     ("<h2>Lo más vendido esta semana en Steam</h2>", "<h2>This week's top sellers on Steam</h2>"),
     ("Juegos que más dinero hicieron en Steam en la semana en todo el mundo, con su cambio frente a la semana anterior.",
@@ -110,6 +123,17 @@ BODY = [
     ("Solo incluye los juegos que sigue GamePulse (los más jugados, los más vendidos y los más deseados). Precio de lista y precio con descuento en MXN; entre paréntesis, el precio con descuento en la tienda de EE.UU. Fuente:",
      "Only includes games GamePulse tracks (most played, top sellers and most wishlisted). List price and sale price in MXN; in parentheses, the sale price in the US store. Source:"),
     ("Steam · Ofertas</a>", "Steam · Specials</a>"),
+    # Fortnite
+    ('<a href="#fortnite">Fortnite</a>', '<a href="#fortnite">Fortnite</a>'),
+    ("<h2>Jugadores de Fortnite ahora</h2>", "<h2>Fortnite players right now</h2>"),
+    ("Cuántas personas juegan Fortnite en cada hora, según Epic.", "How many people play Fortnite each hour, according to Epic."),
+    ("Oficial · Epic</span>", "Official · Epic</span>"),
+    ("Líneas con los jugadores de Fortnite por hora", "Lines with Fortnite players per hour"),
+    ("Epic publica el máximo de cada hora en todo Fortnite (sus modos y las islas de creadores). «En partida» cuenta a quienes están jugando; «con el juego abierto», también a quienes están en el menú. Steam cuenta jugadores por juego, así que la comparación es aproximada. Fuente:",
+     "Epic publishes the peak of each hour across all of Fortnite (its modes and creator islands). “In a match” counts people playing; “in the game” also counts those in the menus. Steam counts players per game, so the comparison is approximate. Source:"),
+    ('<a href="fortnite/">Islas más jugadas por género</a>', '<a href="fortnite/">Most played islands by genre</a>'),
+    ("<td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td>",
+     "<td>Fortnite Data API (Epic)</td><td>Fortnite players per hour (in a match and in the game) and top-ranked creator islands by genre</td><td>Hourly</td>"),
     # Deseados
     ("<h2>Lo más deseado</h2>", "<h2>Most wishlisted</h2>"),
     ("Juegos que más gente agregó a su lista de deseos. En Steam casi todos aún no salen; en Xbox la lista incluye juegos ya a la venta que la gente quiere comprar.",
@@ -123,8 +147,8 @@ BODY = [
     # Epic
     ("<h2>Gratis en la Epic Games Store</h2>", "<h2>Free on the Epic Games Store</h2>"),
     ("El juego que Epic regala cada semana, y el que sigue.", "The game Epic gives away each week, and the next one."),
-    ("Epic no publica jugadores ni ventas por juego, y sus listas de más vendidos no se pueden leer de forma automática. Lo que sí expone abiertamente es su promoción semanal. Fuente:",
-     "Epic doesn't publish players or sales per game, and its best-seller lists can't be read automatically. What it does expose openly is its weekly promotion. Source:"),
+    ("Epic no publica jugadores ni ventas de los juegos de su tienda (sí de Fortnite: ve la sección siguiente), y sus listas de más vendidos no se pueden leer de forma automática. Lo que sí expone abiertamente es su promoción semanal. Fuente:",
+     "Epic doesn't publish players or sales for the games in its store (it does for Fortnite: see the next section), and its best-seller lists can't be read automatically. What it does expose openly is its weekly promotion. Source:"),
     # Nintendo
     ("<h2>Los más vendidos de Nintendo</h2>", "<h2>Nintendo's best sellers</h2>"),
     ("Millones de unidades vendidas en el mundo desde su lanzamiento.</p>", "Million units sold worldwide since launch.</p>"),

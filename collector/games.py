@@ -246,7 +246,7 @@ def head_html(title, desc, es_path, base, extra_head="", img=None):
     root, rel = i18n.rels(es_path)
     links = [("#consolas", T("Consolas", "Consoles")), ("#populares", T("Lo más popular", "Most popular")),
              ("#vendidos", T("Más vendidos", "Top sellers")), (i18n.seg("juegos") + "/", T("Juegos", "Games")),
-             (i18n.seg("semana") + "/", T("Semana", "Week")), (i18n.seg("comparar") + "/", T("Comparar", "Compare"))]
+             ("fortnite/", "Fortnite"), (i18n.seg("semana") + "/", T("Semana", "Week")), (i18n.seg("comparar") + "/", T("Comparar", "Compare"))]
     nav = "".join(f'        <a href="{rel}{h}">{t}</a>\n' for h, t in links)
     return HEAD.format(
         lang=i18n.LANG, locale=T("es_MX", "en_US"), title=html.escape(title), desc=html.escape(desc),
@@ -262,7 +262,7 @@ def foot_html(es_path):
     return (f'  <footer class="wrap site-foot">\n'
             f'    <p>{T("GamePulse junta los datos que publica cada plataforma, con su fuente y su fecha. Las tiendas solo publican posiciones; las cifras vienen de Steam (jugadores) y Nintendo (unidades vendidas).", "GamePulse gathers the data each platform publishes, with its source and date. Stores only publish positions; the figures come from Steam (players) and Nintendo (units sold).")}</p>\n'
             f'    <p><a href="{rel}">{T("Inicio", "Home")}</a> · <a href="{rel}{s("juegos")}/">{T("Juegos", "Games")}</a> · '
-            f'<a href="{rel}{s("semana")}/">{T("Resumen semanal", "Weekly summary")}</a> · <a href="{rel}{s("comparar")}/">{T("Comparaciones", "Comparisons")}</a> · '
+            f'<a href="{rel}fortnite/">{T("Jugadores de Fortnite", "Fortnite players")}</a> · <a href="{rel}{s("semana")}/">{T("Resumen semanal", "Weekly summary")}</a> · <a href="{rel}{s("comparar")}/">{T("Comparaciones", "Comparisons")}</a> · '
             f'<a href="{rel}{s("acerca")}/">{T("Acerca de y metodología", "About and methodology")}</a></p>\n'
             f'  </footer>\n  <script src="{root}game.js" defer></script>\n</body>\n</html>\n')
 
