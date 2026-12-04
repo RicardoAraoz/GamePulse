@@ -266,6 +266,8 @@
         <a href="#deseados">Deseados</a>
         <a href="#fortnite">Fortnite</a>
         <a href="#interes">Tendencias</a>
+        <a href="#pc-steam">PC</a>
+        <a href="#japon">Japón</a>
         <a href="#nintendo">Nintendo</a>
         <a href="#steam">Steam</a>
         <a href="#preguntas">Datos clave</a>
@@ -582,6 +584,50 @@
       </footer>
     </section>
 
+    <!-- D7. Encuesta de Steam -->
+    <section class="card" id="pc-steam">
+      <header class="card-head">
+        <div>
+          <h2>Cómo son las PC de los jugadores de Steam</h2>
+          <p class="sub" id="hwsSub">Encuesta mensual de hardware y software de Valve: qué tarjeta de video, memoria, sistema e idioma usan.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Valve</span>
+      </header>
+      <p class="sub" id="hwsOs"></p>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Qué ver" data-control="hwsCat">
+          <button type="button" data-value="gpu" aria-pressed="true">Tarjeta de video</button>
+          <button type="button" data-value="ram" aria-pressed="false">RAM</button>
+          <button type="button" data-value="vram" aria-pressed="false">Memoria de video</button>
+          <button type="button" data-value="os" aria-pressed="false">Sistema</button>
+          <button type="button" data-value="lang" aria-pressed="false">Idioma</button>
+          <button type="button" data-value="res" aria-pressed="false">Resolución</button>
+          <button type="button" data-value="vr" aria-pressed="false">Visores VR</button>
+        </div>
+      </div>
+      <div class="chart" id="chartHws" role="img" aria-label="Barras con el porcentaje de usuarios de Steam en cada opción"></div>
+      <footer class="card-foot">
+        <span>Valve pregunta cada mes a una muestra al azar de usuarios que aceptan participar; los porcentajes son de esa muestra. El cambio es contra el mes anterior. En visores VR, el porcentaje es solo entre quienes tienen uno. Fuente: <a href="https://store.steampowered.com/hwsurvey/" target="_blank" rel="noopener">Steam Hardware &amp; Software Survey</a>.</span>
+        <button type="button" class="link-btn" data-table="chartHws">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartHws" hidden></div>
+    </section>
+
+    <!-- D8. Famitsu -->
+    <section class="card" id="japon">
+      <header class="card-head">
+        <div>
+          <h2>Lo más vendido en Japón</h2>
+          <p class="sub" id="famSub">Los 5 juegos más vendidos en tiendas de Japón en la última semana, según Famitsu.</p>
+        </div>
+        <span class="badge badge-real">Famitsu</span>
+      </header>
+      <div class="table-plain" id="famTable"></div>
+      <footer class="card-foot">
+        <span>Famitsu cuenta copias físicas vendidas en tiendas de Japón; no incluye descargas. Se actualiza a mano. La lista completa está en <a href="https://www.famitsu.com/ranking/game-sales" target="_blank" rel="noopener">Famitsu</a>.</span>
+      </footer>
+    </section>
+
     <!-- 4. Nintendo -->
     <section class="card" id="nintendo">
       <header class="card-head">
@@ -756,6 +802,8 @@
             <tr><td>Wikimedia Pageviews</td><td>Visitas diarias a artículos de consolas y juegos en Wikipedia en español e inglés</td><td>Diaria</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Google Trends (RSS de tendencias)</td><td>Búsquedas en tendencia en México y EE.UU., filtradas a videojuegos</td><td>Cada hora</td><td>Real, volumen aproximado</td><td>Sí</td></tr>
             <tr><td>App Store (feed de Apple)</td><td>Top 10 de juegos para iPhone en México, gratis y por ingresos</td><td>Cada 6 horas</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Steam Hardware &amp; Software Survey</td><td>Tarjeta de video, RAM, sistema, idioma y resolución de los usuarios de Steam</td><td>Mensual</td><td>Real, muestra</td><td>Sí</td></tr>
+            <tr><td>Famitsu</td><td>Top 5 semanal de juegos vendidos en tiendas de Japón</td><td>Semanal, a mano</td><td>Real, solo físico</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
             <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>

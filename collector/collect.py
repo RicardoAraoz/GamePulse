@@ -69,6 +69,12 @@ EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGa
                  "?locale=en-US&country=US&allowCountries=US")
 STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
 INTEREST_OUT_PATH = ROOT / "web" / "data" / "interest.json"
+HWSURVEY_OUT_PATH = ROOT / "web" / "data" / "hwsurvey.json"
+HWSURVEY_URL = "https://store.steampowered.com/hwsurvey/?platform=combined"
+HWSURVEY_EVERY = 24 * 3600  # Valve la publica una vez al mes, en los primeros días
+# Categorías de la encuesta: clave, nombre en la página, ¿orden natural (True) o por porcentaje?
+HW_CATS = [("gpu", "Video Card Description", False), ("ram", "System RAM", True), ("vram", "VRAM", True),
+           ("lang", "Language", False), ("res", "Primary Display Resolution", False), ("vr", "VR Headsets", False)]
 # Artículos de Wikipedia (título en inglés; el de español sale de los enlaces entre idiomas)
 WIKI_ITEMS = [
     ("console", "PlayStation 5"), ("console", "Nintendo Switch 2"), ("console", "Nintendo Switch"),
@@ -640,6 +646,80 @@ def collect_interest():
     INTEREST_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def get_text(url):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US"})
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+            return resp.read().decode("utf-8", "ignore")
+    except (urllib.error.URLError, TimeoutError) as exc:
+        problem(f"  ! falló {url}: {exc}")
+        return None
+
+
+def parse_hwsurvey(page):
+    """Lee la página pública de la Encuesta de hardware y software de Steam (HTML de Valve, sin API)."""
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+    clean = lambda x: html.unescape(re.sub(r"<[^>]+>", "", x)).strip()
+    pct = lambda x: float(clean(x).replace("%", "").replace("+", "") or 0)
+    m = re.search(r"Steam Hardware &amp; Software Survey: ([A-Z][a-z]+ \d{4})|Steam Hardware & Software Survey: ([A-Z][a-z]+ \d{4})", page)
+    if not m:
+        return None
+    month = datetime.strptime(m.group(1) or m.group(2), "%B %Y").strftime("%Y-%m")
+    names = {k: clean(n) for k, n in re.findall(r'id="cat(\d+)_stats_row"[^>]*>.*?<div class="stats_col_left">(.*?)</div>', page, re.S)}
+    row_re = re.compile(r'<div class="stats_col_mid data_row">(.*?)</div>\s*<div class="stats_col_right data_row">(.*?)</div>\s*'
+                        r'<div class="stats_col_right2 data_row">(.*?)</div>', re.S)
+    parts = re.split(r'id="(cat\d+|osversion)_details"', page)
+    raw = {}
+    os_totals = {}
+    for k in range(1, len(parts), 2):
+        key, body = parts[k], parts[k + 1].split("stats_hr_clear")[0]
+        rows = [(clean(a), pct(b), pct(c)) for a, b, c in row_re.findall(body)]
+        if key == "osversion":
+            raw["OS"] = rows
+            for g, v, ch in re.findall(r'<div class="stats_col_mid" style="[^"]*">(.*?)</div>\s*<div class="stats_col_right">(.*?)</div>\s*'
+                                       r'<div class="stats_col_right2"><span[^>]*>(.*?)</span>', body, re.S):
+                os_totals[{"OSX": "macOS"}.get(clean(g), clean(g))] = [pct(v), pct(ch)]
+        else:
+            raw[names.get(key[3:], key)] = rows
+    cats = {}
+    for key, name, ordinal in HW_CATS:
+        rows = [r for r in raw.get(name, []) if r[1] > 0 and r[0] not in ("Unspecified", "Other")]
+        if not ordinal:
+            rows = sorted(rows, key=lambda r: -r[1])[:15]
+        cats[key] = [{"name": n, "pct": v, "change": c} for n, v, c in rows]
+    osver = sorted(raw.get("OS", []), key=lambda r: -r[1])[:8]
+    cats["os"] = [{"name": n, "pct": v, "change": c} for n, v, c in osver]
+    if not os_totals or not cats["gpu"]:
+        return None
+    lang = {r["name"]: r["pct"] for r in cats["lang"]}
+    oses = dict((n, v) for n, v, _ in raw.get("OS", []))
+    point = {"windows": os_totals.get("Windows", [None])[0], "macos": os_totals.get("macOS", [None])[0],
+             "linux": os_totals.get("Linux", [None])[0], "steamos": oses.get("SteamOS 64 bit"),
+             "win11": oses.get("Windows 11 64 bit"), "es_es": lang.get("Spanish - Spain"), "es_la": lang.get("Spanish - Latin America"),
+             "en": lang.get("English"), "zh": lang.get("Simplified Chinese")}
+    return month, os_totals, cats, point
+
+
+def collect_hwsurvey():
+    """Encuesta mensual de hardware y software de Steam (página pública de Valve). Guarda el mes actual y un historial."""
+    prev = read_json(HWSURVEY_OUT_PATH)
+    now = int(time.time())
+    if now - prev.get("fetched_at", 0) < HWSURVEY_EVERY:
+        return
+    page = get_text(HWSURVEY_URL)
+    parsed = parse_hwsurvey(page) if page else None
+    if not parsed:
+        problem("  ! Encuesta de Steam: no se pudo leer" + ("; se conserva la anterior" if prev else ""))
+        return
+    month, os_totals, cats, point = parsed
+    history = prev.get("history") or {}
+    history[month] = point
+    out = {"fetched_at": now, "month": month, "os_totals": os_totals, "cats": cats,
+           "history": dict(sorted(history.items())), "source": "https://store.steampowered.com/hwsurvey/"}
+    HWSURVEY_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  Encuesta de Steam ({month}): Windows {os_totals.get('Windows', ['?'])[0]} %, Linux {os_totals.get('Linux', ['?'])[0]} %")
+
+
 def collect(db):
     ts = int(time.time())
     charts = get_json(CHARTS_URL)
@@ -672,6 +752,7 @@ def collect(db):
     collect_prices(appids + [i["appid"] for i in items], names)
     collect_fortnite(db)
     collect_interest()
+    collect_hwsurvey()
 
     rows = []
     for appid in appids:

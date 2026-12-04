@@ -39,6 +39,8 @@
     interest: null,
     wikiLang: EN ? "en" : "es",
     wikiKind: "game",
+    hws: null,
+    hwsCat: "gpu",
   };
   const charts = {};
 
@@ -353,6 +355,64 @@
       `Top 10 of the Mexico App Store in the Games category. Captured ${timeAgo(io.fetched_at)}.`);
   }
   function renderInterest() { renderWiki(); renderTrends(); renderIos(); }
+
+  // ---------- Encuesta de Steam ----------
+  const HWS_ES = { "Less than 4 GB": "Menos de 4 GB", "More than 64 GB": "Más de 64 GB", English: "Inglés", "Simplified Chinese": "Chino simplificado",
+    "Traditional Chinese": "Chino tradicional", Russian: "Ruso", "Spanish - Spain": "Español de España", "Spanish - Latin America": "Español de Latinoamérica",
+    "Portuguese-Brazil": "Portugués de Brasil", Portuguese: "Portugués", German: "Alemán", French: "Francés", Japanese: "Japonés", Polish: "Polaco",
+    Korean: "Coreano", Turkish: "Turco", Thai: "Tailandés", Ukrainian: "Ucraniano", Italian: "Italiano", Czech: "Checo", Hungarian: "Húngaro",
+    Swedish: "Sueco", Dutch: "Neerlandés", Vietnamese: "Vietnamita", Indonesian: "Indonesio", Danish: "Danés", Finnish: "Finés", Norwegian: "Noruego",
+    Romanian: "Rumano", Greek: "Griego", Bulgarian: "Búlgaro", Arabic: "Árabe" };
+  const hwsName = (n) => (EN ? n : HWS_ES[n] || n.replace(/ 64 bit$/, "").replace(/ Laptop GPU$/, " (portátil)")).replace(/ 64 bit$/, "");
+  const hwsRows = () => ((state.hws && state.hws.cats[state.hwsCat]) || []);
+  const sgn = (v) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${NF2.format(Math.abs(v))}`;
+  const PC = EN ? "%" : " %";
+  const NF2 = new Intl.NumberFormat(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function hwsMonth() {
+    const [y, m] = state.hws.month.split("-").map(Number);
+    return `${MONTHS[m - 1]}${L(" de ", " ")}${y}`;
+  }
+  function renderHws() {
+    const h = state.hws;
+    if (!h) { emptyState("chartHws", L("Sin datos todavía", "No data yet"), ""); return; }
+    const c = css(), col = c.brand.steam || c.series[0];
+    const ordinal = state.hwsCat === "ram" || state.hwsCat === "vram";
+    let rows = hwsRows();
+    if (ordinal) rows = rows.filter((r) => r.pct >= 0.3);
+    $("#hwsSub").textContent = L(`Encuesta de hardware y software de Valve de ${hwsMonth()}: qué tarjeta de video, memoria, sistema e idioma usan.`,
+      `Valve's hardware and software survey for ${hwsMonth()}: which graphics card, memory, system and language they use.`);
+    const o = h.os_totals, part = (k, n) => (o[k] ? `${n} ${NF2.format(o[k][0])}${PC} (${sgn(o[k][1])})` : "");
+    const es = (h.cats.lang || []).filter((r) => r.name.startsWith("Spanish")).reduce((a, r) => a + r.pct, 0);
+    $("#hwsOs").textContent = L(`Sistema: ${[part("Windows", "Windows"), part("Linux", "Linux"), part("macOS", "macOS")].filter(Boolean).join(" · ")}. En español juega el ${NF2.format(es)}${PC} de la muestra.`,
+      `System: ${[part("Windows", "Windows"), part("Linux", "Linux"), part("macOS", "macOS")].filter(Boolean).join(" · ")}. ${NF2.format(es)}% of the sample plays in Spanish.`);
+    const ch = chart("chartHws");
+    document.getElementById("chartHws").style.height = `${Math.max(220, rows.length * 26 + 50)}px`;
+    ch.resize();
+    ch.setOption({
+      animationDuration: 500,
+      grid: { left: 8, right: 64, top: 8, bottom: 28, containLabel: true },
+      tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
+        const r = rows[p.dataIndex];
+        return `<div style="font-weight:700;margin-bottom:4px">${esc(hwsName(r.name))}</div>` + tipRow(col, L("Usuarios", "Users"), `${NF2.format(r.pct)}${PC}`) +
+          tipRow(null, L("Cambio en el mes", "Monthly change"), `${sgn(r.change)} ${L("puntos", "pts")}`);
+      } },
+      xAxis: valAxis(c, (v) => `${v}${PC}`),
+      yAxis: catAxis(c, rows.map((r) => hwsName(r.name)), narrow() ? 130 : 230),
+      series: [{ type: "bar", data: rows.map((r) => r.pct), barWidth: "62%", itemStyle: { color: col, borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12, formatter: (p) => `${NF2.format(p.value)}${PC}` } }],
+    }, true);
+  }
+
+  // ---------- Famitsu ----------
+  function renderFamitsu() {
+    const f = state.plat && state.plat.famitsu;
+    if (!f) return;
+    $("#famSub").textContent = L(`Los 5 juegos más vendidos en tiendas de Japón del ${dLong(f.week_start)} al ${dLong(f.week_end)}, según Famitsu.`,
+      `The 5 best-selling games in Japanese stores from ${dLong(f.week_start)} to ${dLong(f.week_end)}, according to Famitsu.`);
+    $("#famTable").innerHTML = `<table><thead><tr><th class="num">#</th><th>${L("Juego", "Game")}</th><th>${L("Consola", "Console")}</th><th class="num">${L("Vendidos en la semana", "Sold this week")}</th><th class="num">${L("Total en Japón", "Total in Japan")}</th><th>${L("Salió", "Released")}</th></tr></thead><tbody>` +
+      f.top.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${gl(r.name)}${r.name_ja !== r.name ? `<br><span lang="ja" class="muted">${esc(r.name_ja)}</span>` : ""}</td><td>${esc(r.platform)}</td>` +
+        `<td class="num">${NF.format(r.week)}</td><td class="num">${NF.format(r.total)}</td><td>${dLong(r.release)}</td></tr>`).join("") + "</tbody></table>";
+  }
 
   // ---------- Fortnite ----------
   function renderFortnite() {
@@ -882,6 +942,10 @@
       return `<table><thead><tr><th>${L("Hora", "Hour")}</th><th class="num">${L("En partida", "In a match")}</th><th class="num">${L("Con el juego abierto", "In the game")}</th></tr></thead><tbody>` +
         state.fortnite.history.slice(-48).reverse().map((r) => `<tr><td>${DT.format(new Date(r[0] * 1000))}</td><td class="num">${NF.format(r[1])}</td><td class="num">${r[2] == null ? "—" : NF.format(r[2])}</td></tr>`).join("") + "</tbody></table>";
     }
+    if (id === "chartHws") {
+      return `<table><thead><tr><th>${L("Opción", "Option")}</th><th class="num">${L("Usuarios", "Users")}</th><th class="num">${L("Cambio en el mes (puntos)", "Monthly change (pts)")}</th></tr></thead><tbody>` +
+        hwsRows().map((r) => `<tr><td>${esc(hwsName(r.name))}</td><td class="num">${NF2.format(r.pct)}${PC}</td><td class="num">${sgn(r.change)}</td></tr>`).join("") + "</tbody></table>";
+    }
     if (id === "chartWiki") {
       const lang = state.wikiLang;
       return `<table><thead><tr><th>${L("Artículo", "Article")}</th><th class="num">${L("Visitas en 30 días", "Views in 30 days")}</th><th class="num">${L("Promedio diario", "Daily average")}</th><th class="num">${L("Último día", "Latest day")}</th></tr></thead><tbody>` +
@@ -919,11 +983,12 @@
   // ---------- Render general ----------
   function renderAll() {
     renderKpis();
-    if (state.plat) { renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); }
+    if (state.plat) { renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); renderFamitsu(); }
     if (state.stores) { renderSellers(); renderEpic(); }
     if (state.prices) renderDeals();
     if (state.fortnite) renderFortnite();
     if (state.interest) renderInterest();
+    if (state.hws) renderHws();
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -985,7 +1050,7 @@
     try {
       const r = await fetch(`${ROOT}data/platforms.json?d=${new Date().toISOString().slice(0, 10)}`);
       state.plat = await r.json();
-      renderKpis(); renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); renderBoard();
+      renderKpis(); renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderPublishers(); renderOfficialPrices(); renderFamitsu(); renderBoard();
     } catch (e) {
       ["chartHw", "chartPs5q", "chartLaunch", "chartXbox"].forEach((id) => emptyState(id, L("Sin datos de plataformas", "No platform data"), L(" No se pudo leer data/platforms.json.", " Couldn't read data/platforms.json.")));
     }
@@ -1006,6 +1071,15 @@
       state.stores = await r.json();
     } catch (e) { state.stores = null; }
     renderSellers(); renderWish(); renderEpic(); renderStale();
+  }
+
+  async function loadHws() {
+    try {
+      const r = await fetch(`${ROOT}data/hwsurvey.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      state.hws = await r.json();
+    } catch (e) { state.hws = null; }
+    renderHws();
   }
 
   async function loadInterest() {
@@ -1053,6 +1127,7 @@
         case "sellRegion": state.sellRegion = v; renderSellers(); break;
         case "wikiLang": state.wikiLang = v; renderWiki(); break;
         case "wikiKind": state.wikiKind = v; renderWiki(); break;
+        case "hwsCat": state.hwsCat = v; renderHws(); break;
       }
       refreshOpenTables();
       return;
@@ -1103,6 +1178,7 @@
     loadPrices();
     loadFortnite();
     loadInterest();
+    loadHws();
     loadGames();
     setInterval(() => { loadSteam(false); loadXbox(); loadStores(); loadFortnite(); }, 5 * 60 * 1000);
   }

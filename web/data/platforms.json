@@ -1284,5 +1284,53 @@
     ],
     "note": "Solo precios publicados en páginas o anuncios oficiales. En México, PS Store cobra en pesos desde agosto de 2026 con el IVA aparte, pero Sony aún no publica precios en pesos de PS5 ni de PS Plus; Xbox no muestra precios en pesos de sus consolas. Los precios de EE.UU. no incluyen impuestos.",
     "note_en": "Only prices published on official pages or announcements. In Mexico, PS Store charges in pesos since August 2026 with VAT added at checkout, but Sony hasn't published peso prices for PS5 or PS Plus yet; Xbox doesn't show peso prices for its consoles. US prices exclude sales tax."
+  },
+  "famitsu": {
+    "week_start": "2026-11-23",
+    "week_end": "2026-11-29",
+    "source": "https://www.famitsu.com/ranking/game-sales",
+    "source_name": "Famitsu",
+    "top": [
+      {
+        "platform": "PS5",
+        "name": "Grand Theft Auto VI",
+        "name_ja": "グランド・セフト・オートVI",
+        "week": 48124,
+        "total": 248883,
+        "release": "2026-11-19"
+      },
+      {
+        "platform": "Switch 2",
+        "name": "The Legend of Zelda: Ocarina of Time",
+        "name_ja": "ゼルダの伝説 時のオカリナ",
+        "week": 29647,
+        "total": 688080,
+        "release": "2026-11-05"
+      },
+      {
+        "platform": "Switch 2",
+        "name": "Nintendo Switch Sports Resort",
+        "name_ja": "Nintendo Switch Sports Resort",
+        "week": 12764,
+        "total": 139055,
+        "release": "2026-10-22"
+      },
+      {
+        "platform": "Switch",
+        "name": "Rhythm Heaven Groove",
+        "name_ja": "リズム天国 ミラクルスターズ",
+        "week": 10401,
+        "total": 1146654,
+        "release": "2026-07-02"
+      },
+      {
+        "platform": "Switch",
+        "name": "Tomodachi Life: Living the Dream",
+        "name_ja": "トモダチコレクション わくわく生活",
+        "week": 5433,
+        "total": 1660337,
+        "release": "2026-04-16"
+      }
+    ]
   }
 }

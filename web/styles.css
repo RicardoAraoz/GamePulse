@@ -423,3 +423,4 @@ a.game-name:hover { color: var(--accent-ink); }
 .wish.wish-one .tag { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wish li.empty { grid-template-columns: 1fr; color: var(--ink-3); }
 .wish li.empty .nm { white-space: normal; text-align: left; }
+.muted { color: var(--ink-3); font-size: 13px; }
