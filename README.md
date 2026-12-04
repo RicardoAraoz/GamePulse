@@ -171,7 +171,7 @@ Para probar en local, expórtalos como variables de entorno antes de correr `col
 
 El workflow ya está preparado: publica en Cloudflare Pages en cuanto existan sus claves, y sigue publicando en GitHub Pages hasta que lo apagues. Cloudflare aplica las cabeceras de seguridad de `web/_headers` (se genera solo, con la misma CSP de las páginas).
 
-1. **Cuenta y proyecto.** En https://dash.cloudflare.com crea una cuenta (con verificación en dos pasos) y, en *Workers & Pages → Create → Pages → Upload assets*, un proyecto llamado `gamepulse` (sube cualquier archivo; el workflow lo reemplaza).
+1. **Cuenta.** En https://dash.cloudflare.com crea la cuenta y activa la verificación en dos pasos. El proyecto de Pages (`gamepulse`) lo crea el workflow solo la primera vez.
 2. **Token.** En *My Profile → API Tokens → Create Token* usa la plantilla *Edit Cloudflare Workers* o un token personalizado con permiso *Account → Cloudflare Pages → Edit*. Copia también tu *Account ID* (aparece en la página de inicio de la cuenta).
 3. **Secretos en GitHub** (cada comando pide el valor):
 
