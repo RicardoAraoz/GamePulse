@@ -149,10 +149,10 @@ def qa_pairs():
                        "contando cuentas de PS4 y PS5. Fuente: Sony."))
         gp = ((plat.get("xbox") or {}).get("estimates") or {}).get("game_pass") or []
         if gp:
-            qa.append(("¿Cuántos suscriptores tiene Xbox Game Pass?", "; ".join(
+            qa.append(("¿Cuántos suscriptores tiene Xbox Game Pass?", "Xbox Game Pass tenía " + "; ".join(
                 f"{mill(g['value'], 0)} según Microsoft en {fdate(g['as_of'][:7])}" if g["kind"] == "official"
                 else f"unos {mill(g['value'], 0)} en {fdate(g['as_of'][:7])} según {g['who'].split(' (')[0]}, sin confirmar por Microsoft"
-                for g in gp).capitalize() + ". Es la última cifra pública de Game Pass."))
+                for g in gp) + ". Es la última cifra pública de Game Pass."))
     if nin:
         sw2 = next((p for p in nin["platforms"] if p["id"] == "switch2"), None)
         if sw2 and sw2["titles"]:
