@@ -131,7 +131,7 @@ jobs:
           mkdir -p "$R/data" "$R/web/data"
           cp data/telemetria.db "$R/data/"
           [ -d data/estado ] && cp -r data/estado "$R/data/"
-          for f in steam xbox stores prices fortnite; do [ -f web/data/$f.json ] && cp web/data/$f.json "$R/web/data/"; done
+          for f in steam xbox stores prices fortnite interest; do [ -f web/data/$f.json ] && cp web/data/$f.json "$R/web/data/"; done
           cd "$R"
           git init -q -b respaldo
           git add -A

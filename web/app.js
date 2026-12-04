@@ -36,6 +36,9 @@
     sellRegion: "global",
     prices: null,
     fortnite: null,
+    interest: null,
+    wikiLang: EN ? "en" : "es",
+    wikiKind: "game",
   };
   const charts = {};
 
@@ -292,6 +295,64 @@
     $("#priceNote").textContent = L(`${op.note} «—» = sin precio oficial publicado. Revisado el ${dLong(op.checked)}.`,
       `${op.note_en} “—” = no official price published. Checked ${dLong(op.checked)}.`);
   }
+
+  // ---------- Interés: Wikipedia, Google Trends, App Store ----------
+  const wikiUrl = (lang, title) => `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+  function wikiRows() {
+    const w = state.interest && state.interest.wiki;
+    if (!w) return [];
+    const lang = state.wikiLang;
+    return w.items.filter((r) => r.kind === state.wikiKind && r[lang])
+      .map((r) => ({ name: lang === "es" ? r.es_title || r.name : r.name, title: lang === "es" ? r.es_title : r.en_title,
+        total: r[lang].reduce((a, b) => a + b, 0), last: r[lang].at(-1), first: r[lang][0] }))
+      .sort((a, b) => b.total - a.total);
+  }
+  function renderWiki() {
+    const w = state.interest && state.interest.wiki;
+    if (!w) { emptyState("chartWiki", L("Sin datos todavía", "No data yet"), ""); return; }
+    const c = css(), rows = wikiRows(), col = c.series[0];
+    $("#wikiSub").textContent = L(`Visitas a cada artículo del ${dLong(w.dates[0])} al ${dLong(w.dates.at(-1))} en Wikipedia en ${state.wikiLang === "es" ? "español" : "inglés"}.`,
+      `Views of each article from ${dLong(w.dates[0])} to ${dLong(w.dates.at(-1))} on ${state.wikiLang === "es" ? "Spanish" : "English"} Wikipedia.`);
+    const ch = chart("chartWiki");
+    document.getElementById("chartWiki").style.height = `${Math.max(240, rows.length * 28 + 50)}px`;
+    ch.resize();
+    ch.setOption({
+      animationDuration: 500,
+      grid: { left: 8, right: 72, top: 8, bottom: 28, containLabel: true },
+      tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
+        const r = rows[p.dataIndex];
+        return `<div style="font-weight:700;margin-bottom:4px">${esc(r.name)}</div>` + tipRow(col, L("Visitas en 30 días", "Views in 30 days"), NF.format(r.total)) +
+          tipRow(null, L("Promedio diario", "Daily average"), NF.format(Math.round(r.total / w.dates.length))) + tipRow(null, L("Último día", "Latest day"), NF.format(r.last));
+      } },
+      xAxis: valAxis(c, (v) => NC.format(v)),
+      yAxis: catAxis(c, rows.map((r) => r.name), narrow() ? 120 : 220),
+      series: [{ type: "bar", data: rows.map((r) => r.total), barWidth: "62%", itemStyle: { color: col, borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12, formatter: (p) => NC.format(p.value) } }],
+    }, true);
+  }
+  function renderTrends() {
+    const t = state.interest && state.interest.trends;
+    const fill = (geo, el) => {
+      const items = ((t && t.items) || []).filter((x) => x.geo === geo).slice(0, 10);
+      $(el).innerHTML = items.length ? items.map((x, i) =>
+        `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.title)}"><a href="https://trends.google.com/trends/explore?geo=${geo}&date=now%207-d&q=${encodeURIComponent(x.title)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>` +
+        `<span class="tag">${esc(x.traffic || "")}${x.traffic ? " · " : ""}${timeAgo(x.last_seen)}</span></li>`).join("")
+        : `<li class="empty"><span class="nm">${L("Ninguna búsqueda de videojuegos fue tendencia en los últimos 7 días.", "No video game search has trended in the last 7 days.")}</span></li>`;
+    };
+    fill("MX", "#trendMX"); fill("US", "#trendUS");
+    if (t) $("#trendSub").textContent = L(`Búsquedas de videojuegos que Google marcó como tendencia en México y en EE.UU. en los últimos 7 días. Revisado ${timeAgo(t.fetched_at)}.`,
+      `Video game searches Google flagged as trending in Mexico and the US in the last 7 days. Checked ${timeAgo(t.fetched_at)}.`);
+  }
+  function renderIos() {
+    const io = state.interest && state.interest.ios;
+    const fill = (list, el) => { $(el).innerHTML = (list || []).map((x, i) =>
+      `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.name)}">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</span><span class="tag">${esc(x.artist || "")}</span></li>`).join("")
+      || `<li class="empty"><span class="nm">${L("Sin datos todavía.", "No data yet.")}</span></li>`; };
+    fill(io && io.free, "#iosFree"); fill(io && io.grossing, "#iosGross");
+    if (io) $("#iosSub").textContent = L(`Top 10 de la App Store de México en la categoría Juegos. Captura de ${timeAgo(io.fetched_at)}.`,
+      `Top 10 of the Mexico App Store in the Games category. Captured ${timeAgo(io.fetched_at)}.`);
+  }
+  function renderInterest() { renderWiki(); renderTrends(); renderIos(); }
 
   // ---------- Fortnite ----------
   function renderFortnite() {
@@ -821,6 +882,11 @@
       return `<table><thead><tr><th>${L("Hora", "Hour")}</th><th class="num">${L("En partida", "In a match")}</th><th class="num">${L("Con el juego abierto", "In the game")}</th></tr></thead><tbody>` +
         state.fortnite.history.slice(-48).reverse().map((r) => `<tr><td>${DT.format(new Date(r[0] * 1000))}</td><td class="num">${NF.format(r[1])}</td><td class="num">${r[2] == null ? "—" : NF.format(r[2])}</td></tr>`).join("") + "</tbody></table>";
     }
+    if (id === "chartWiki") {
+      const lang = state.wikiLang;
+      return `<table><thead><tr><th>${L("Artículo", "Article")}</th><th class="num">${L("Visitas en 30 días", "Views in 30 days")}</th><th class="num">${L("Promedio diario", "Daily average")}</th><th class="num">${L("Último día", "Latest day")}</th></tr></thead><tbody>` +
+        wikiRows().map((r) => `<tr><td><a href="${wikiUrl(lang, r.title)}" target="_blank" rel="noopener">${esc(r.name)}</a></td><td class="num">${NF.format(r.total)}</td><td class="num">${NF.format(Math.round(r.total / 30))}</td><td class="num">${NF.format(r.last)}</td></tr>`).join("") + "</tbody></table>";
+    }
     if (id === "chartPs5q") {
       return L(`<table><thead><tr><th>Año fiscal</th><th class="num">T1 abr–jun</th><th class="num">T2 jul–sep</th><th class="num">T3 oct–dic</th><th class="num">T4 ene–mar</th></tr></thead><tbody>`,
         `<table><thead><tr><th>Fiscal year</th><th class="num">Q1 Apr–Jun</th><th class="num">Q2 Jul–Sep</th><th class="num">Q3 Oct–Dec</th><th class="num">Q4 Jan–Mar</th></tr></thead><tbody>`) +
@@ -857,6 +923,7 @@
     if (state.stores) { renderSellers(); renderEpic(); }
     if (state.prices) renderDeals();
     if (state.fortnite) renderFortnite();
+    if (state.interest) renderInterest();
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -941,6 +1008,15 @@
     renderSellers(); renderWish(); renderEpic(); renderStale();
   }
 
+  async function loadInterest() {
+    try {
+      const r = await fetch(`${ROOT}data/interest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      state.interest = await r.json();
+    } catch (e) { state.interest = null; }
+    renderInterest();
+  }
+
   async function loadFortnite() {
     try {
       const r = await fetch(`${ROOT}data/fortnite.json?t=${Date.now()}`, { cache: "no-store" });
@@ -975,6 +1051,8 @@
         case "popCount": state.popCount = Number(v); renderBoard(); break;
         case "psRegion": state.psRegion = v; renderBoard(); break;
         case "sellRegion": state.sellRegion = v; renderSellers(); break;
+        case "wikiLang": state.wikiLang = v; renderWiki(); break;
+        case "wikiKind": state.wikiKind = v; renderWiki(); break;
       }
       refreshOpenTables();
       return;
@@ -1024,6 +1102,7 @@
     loadStores();
     loadPrices();
     loadFortnite();
+    loadInterest();
     loadGames();
     setInterval(() => { loadSteam(false); loadXbox(); loadStores(); loadFortnite(); }, 5 * 60 * 1000);
   }

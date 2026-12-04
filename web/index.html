@@ -265,6 +265,7 @@
         <a href="#ofertas">Ofertas</a>
         <a href="#deseados">Deseados</a>
         <a href="#fortnite">Fortnite</a>
+        <a href="#interes">Tendencias</a>
         <a href="#nintendo">Nintendo</a>
         <a href="#steam">Steam</a>
         <a href="#preguntas">Datos clave</a>
@@ -518,6 +519,69 @@
       <div class="table-wrap" id="table-chartFortnite" hidden></div>
     </section>
 
+    <!-- D4. Interés en Wikipedia -->
+    <section class="card" id="interes">
+      <header class="card-head">
+        <div>
+          <h2>Lo que más se consulta en Wikipedia</h2>
+          <p class="sub" id="wikiSub">Visitas a los artículos de cada consola y juego en los últimos 30 días.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Wikimedia</span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Idioma de Wikipedia" data-control="wikiLang">
+          <button type="button" data-value="es" aria-pressed="true">Wikipedia en español</button>
+          <button type="button" data-value="en" aria-pressed="false">Wikipedia en inglés</button>
+        </div>
+        <div class="seg" role="group" aria-label="Tipo" data-control="wikiKind">
+          <button type="button" data-value="game" aria-pressed="true">Juegos</button>
+          <button type="button" data-value="console" aria-pressed="false">Consolas</button>
+        </div>
+      </div>
+      <div class="chart" id="chartWiki" role="img" aria-label="Barras con las visitas en Wikipedia de cada juego o consola"></div>
+      <footer class="card-foot">
+        <span>Las visitas miden interés, no ventas ni jugadores: un lanzamiento, una noticia o un tráiler las disparan. Solo cuenta personas (no bots). Fuente: <a href="https://wikimedia.org/api/rest_v1/" target="_blank" rel="noopener">Wikimedia Pageviews</a>.</span>
+        <button type="button" class="link-btn" data-table="chartWiki">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartWiki" hidden></div>
+    </section>
+
+    <!-- D5. Tendencias de Google -->
+    <section class="card" id="tendencias">
+      <header class="card-head">
+        <div>
+          <h2>Videojuegos en tendencia en Google</h2>
+          <p class="sub" id="trendSub">Búsquedas de videojuegos que Google marcó como tendencia en México y en EE.UU. en los últimos 7 días.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Google Trends</span>
+      </header>
+      <div class="wish-cols">
+        <div class="col"><div class="col-head"><div class="col-platform">México</div><div class="col-metric">Tendencias</div></div><ol class="wish wish-one" id="trendMX"></ol></div>
+        <div class="col"><div class="col-head"><div class="col-platform">EE.UU.</div><div class="col-metric">Tendencias</div></div><ol class="wish wish-one" id="trendUS"></ol></div>
+      </div>
+      <footer class="card-foot">
+        <span>Google publica las búsquedas que más crecen en cada país, de todos los temas; GamePulse se queda con las de videojuegos. El número es el volumen aproximado que da Google. Fuente: <a href="https://trends.google.com/trending?geo=MX" target="_blank" rel="noopener">Google Trends</a>.</span>
+      </footer>
+    </section>
+
+    <!-- D6. iPhone México -->
+    <section class="card" id="iphone">
+      <header class="card-head">
+        <div>
+          <h2>Juegos más populares en iPhone en México</h2>
+          <p class="sub" id="iosSub">Top 10 de la App Store de México en la categoría Juegos.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Apple</span>
+      </header>
+      <div class="wish-cols">
+        <div class="col"><div class="col-head"><div class="col-platform">App Store México</div><div class="col-metric">Gratis más descargados</div></div><ol class="wish wish-one" id="iosFree"></ol></div>
+        <div class="col"><div class="col-head"><div class="col-platform">App Store México</div><div class="col-metric">Más ingresos</div></div><ol class="wish wish-one" id="iosGross"></ol></div>
+      </div>
+      <footer class="card-foot">
+        <span>Apple publica solo el orden, no descargas ni ingresos. Android (Google Play) no tiene una lista pública equivalente. Fuente: <a href="https://apps.apple.com/mx/charts/iphone/games-apps/6014" target="_blank" rel="noopener">App Store</a>.</span>
+      </footer>
+    </section>
+
     <!-- 4. Nintendo -->
     <section class="card" id="nintendo">
       <header class="card-head">
@@ -689,6 +753,9 @@
             <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos (mundial, EE.UU. y España), con el puesto de la semana anterior; Steam no la publica para México</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Tienda de Steam (precios)</td><td>Precio y descuento en México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse</td><td>Cada 6 horas</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Wikimedia Pageviews</td><td>Visitas diarias a artículos de consolas y juegos en Wikipedia en español e inglés</td><td>Diaria</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Google Trends (RSS de tendencias)</td><td>Búsquedas en tendencia en México y EE.UU., filtradas a videojuegos</td><td>Cada hora</td><td>Real, volumen aproximado</td><td>Sí</td></tr>
+            <tr><td>App Store (feed de Apple)</td><td>Top 10 de juegos para iPhone en México, gratis y por ingresos</td><td>Cada 6 horas</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
             <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>

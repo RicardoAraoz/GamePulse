@@ -26,6 +26,7 @@ funciona sin internet.
 | `web/data/nintendo.json` | Ventas oficiales de juegos de Nintendo, capturadas a mano |
 | `web/data/stores.json` | Steam más vendidos de la semana (mundial, EE.UU. y España) y más deseados, y juegos gratis de Epic, que genera el recolector |
 | `web/data/fortnite.json` | Jugadores de Fortnite por hora (historial en SQLite, tabla `fortnite`) e islas mejor clasificadas por género, de la Fortnite Data API de Epic |
+| `web/data/interest.json` | Visitas diarias en Wikipedia (es/en, API de Wikimedia), búsquedas de videojuegos en tendencia en Google (RSS de Trends, MX y EE.UU., 7 días) y top 10 de juegos para iPhone en México (feed clásico de Apple, sin documentar; puede desaparecer) |
 | `web/data/prices.json` | Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse; se renueva cada 6 horas |
 | `web/data/xbox.json` | Rankings de la tienda de Xbox (más populares y más deseados), que genera el recolector |
 | `web/data/platforms.json` | Consolas vendidas (Nintendo, Sony), PS5 por trimestre, curvas acumuladas desde el lanzamiento (Switch, Switch 2, PS4, PS5), cifras oficiales de editoras (`publishers`: Take-Two, Sony, Roblox, Circana) y precios oficiales de consolas y suscripciones (`official_prices`), usuarios de PlayStation y ranking de PS Store, capturados a mano |

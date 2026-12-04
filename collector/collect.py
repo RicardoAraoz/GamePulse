@@ -68,11 +68,33 @@ WISHLIST_URL = ("https://store.steampowered.com/search/results/?query&start=0&co
 EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
                  "?locale=en-US&country=US&allowCountries=US")
 STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
+INTEREST_OUT_PATH = ROOT / "web" / "data" / "interest.json"
+# Artículos de Wikipedia (título en inglés; el de español sale de los enlaces entre idiomas)
+WIKI_ITEMS = [
+    ("console", "PlayStation 5"), ("console", "Nintendo Switch 2"), ("console", "Nintendo Switch"),
+    ("console", "Xbox Series X and Series S"), ("console", "Steam Deck"),
+    ("game", "Grand Theft Auto VI"), ("game", "Fortnite"), ("game", "Minecraft"), ("game", "Roblox"),
+    ("game", "Call of Duty: Modern Warfare 4"), ("game", "EA Sports FC 27"), ("game", "Counter-Strike 2"),
+    ("game", "Marvel Rivals"), ("game", "ARC Raiders"), ("game", "Battlefield 6"), ("game", "Mario Kart World"),
+    ("game", "Pokémon Legends: Z-A"), ("game", "Hollow Knight: Silksong"), ("game", "Elden Ring"), ("game", "Grand Theft Auto V"),
+]
+WIKI_DAYS = 30
+WIKI_EVERY = 20 * 3600
+PAGEVIEWS_URL = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/{}.wikipedia/all-access/user/{}/daily/{}/{}"
+TRENDS_RSS = "https://trends.google.com/trending/rss?geo={}"
+TRENDS_KEEP = 7 * 86400
+# Palabras que marcan una búsqueda como de videojuegos (además de los juegos que sigue GamePulse)
+TREND_WORDS = ["playstation", "ps5", "ps4", "ps plus", "xbox", "game pass", "nintendo", "switch 2", "steam", "fortnite",
+               "roblox", "minecraft", "gta", "grand theft auto", "free fire", "call of duty", "warzone", "pokemon", "pokémon",
+               "videojuego", "videojuegos", "video game", "game awards", "twitch", "epic games", "zelda", "battlefield",
+               "league of legends", "valorant", "genshin", "marvel rivals", "arc raiders", "elden ring", "hollow knight"]
+IOS_URL = "https://itunes.apple.com/mx/rss/{}/limit=10/genre=6014/json"  # 6014 = Juegos; feed clásico de Apple
+IOS_EVERY = 6 * 3600
 FORTNITE_API = "https://api.fortnite.com/ecosystem/v1"
 FORTNITE_OUT_PATH = ROOT / "web" / "data" / "fortnite.json"
 FORTNITE_GENRES_EVERY = 3 * 3600  # el ranking de islas por género se renueva cada 3 h (la API limita peticiones)
 FORTNITE_TOP = 3                   # islas por género
-USER_AGENT = "GamePulse/0.2 (recolector personal)"
+USER_AGENT = "GamePulse/0.3 (+https://github.com/RicardoAraoz/GamePulse)"  # Wikimedia pide un agente descriptivo
 
 SERIES_TOP_N = 30  # juegos con serie temporal en el JSON
 
@@ -503,6 +525,121 @@ def export_fortnite(db, genres=None, genres_at=None):
     FORTNITE_OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def wiki_titles():
+    """Título en español de cada artículo (enlaces entre idiomas de la Wikipedia en inglés)."""
+    titles = [t for _, t in WIKI_ITEMS]
+    d = get_json("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=langlinks&lllang=es&lllimit=max&titles="
+                 + urllib.parse.quote("|".join(titles))) or {}
+    q = d.get("query") or {}
+    redir = {r["from"]: r["to"] for r in q.get("redirects") or []}
+    es = {p.get("title"): (p.get("langlinks") or [{}])[0].get("*") for p in (q.get("pages") or {}).values()}
+    return {t: es.get(redir.get(t, t)) for t in titles}
+
+
+def collect_wiki(prev):
+    """Visitas diarias a artículos de consolas y juegos en Wikipedia en español e inglés (API de Wikimedia, sin clave)."""
+    now = int(time.time())
+    if now - (prev.get("wiki") or {}).get("fetched_at", 0) < WIKI_EVERY:
+        return prev.get("wiki")
+    end = datetime.fromtimestamp(now - 86400, timezone.utc)          # ayer: el día completo más reciente
+    start = datetime.fromtimestamp(now - 86400 * WIKI_DAYS, timezone.utc)
+    dates = [datetime.fromtimestamp(start.timestamp() + 86400 * i, timezone.utc).strftime("%Y-%m-%d") for i in range(WIKI_DAYS)]
+    es_titles = wiki_titles()
+    items = []
+    for kind, en in WIKI_ITEMS:
+        row = {"kind": kind, "name": en, "en_title": en, "es_title": es_titles.get(en)}
+        for lang, title in (("en", en), ("es", es_titles.get(en))):
+            if not title:
+                row[lang] = None
+                continue
+            d = get_json(PAGEVIEWS_URL.format(lang, urllib.parse.quote(title.replace(" ", "_"), safe=""),
+                                              start.strftime("%Y%m%d"), end.strftime("%Y%m%d"))) or {}
+            by_day = {x["timestamp"][:8]: x["views"] for x in d.get("items") or []}
+            row[lang] = [by_day.get(day.replace("-", ""), 0) for day in dates] if by_day else None
+            time.sleep(0.2)
+        items.append(row)
+    if not any(r.get("en") for r in items):
+        problem("  ! Wikipedia: sin visitas" + ("; se conservan las anteriores" if prev.get("wiki") else ""))
+        return prev.get("wiki")
+    print(f"  Wikipedia: {sum(1 for r in items if r.get('es'))} artículos en español, {sum(1 for r in items if r.get('en'))} en inglés")
+    return {"fetched_at": now, "dates": dates, "items": items, "source": "https://wikimedia.org/api/rest_v1/"}
+
+
+def trend_matcher():
+    """Nombres de juegos que sigue GamePulse + palabras de videojuegos, para quedarse solo con esas tendencias."""
+    try:
+        names = [k for k in json.loads((ROOT / "web" / "data" / "games.json").read_text(encoding="utf-8"))]
+    except (OSError, json.JSONDecodeError):
+        names = []
+    words = [w.lower() for w in TREND_WORDS] + [n for n in names if len(n) >= 6]
+    pat = re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(w) for w in sorted(set(words), key=len, reverse=True)) + r")(?![a-z0-9])")
+    return pat
+
+
+def norm_txt(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t.lower())
+    return "".join(ch for ch in t if not unicodedata.combining(ch))
+
+
+def collect_trends(prev):
+    """Búsquedas en tendencia de Google (RSS público) en México y EE.UU., filtradas a videojuegos. Se guardan 7 días."""
+    now = int(time.time())
+    old = (prev.get("trends") or {}).get("items") or []
+    pat = trend_matcher()
+    keep = [x for x in old if now - x["last_seen"] < TRENDS_KEEP and pat.search(norm_txt(x["title"]))]
+    seen_any = False
+    for geo in ("MX", "US"):
+        try:
+            req = urllib.request.Request(TRENDS_RSS.format(geo), headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+                xml = resp.read().decode("utf-8", "ignore")
+        except (urllib.error.URLError, TimeoutError) as exc:
+            problem(f"  ! Google Trends {geo}: {exc}")
+            continue
+        seen_any = True
+        for block in re.findall(r"<item>(.*?)</item>", xml, re.S):
+            title = html.unescape((re.search(r"<title>(.*?)</title>", block, re.S) or [None, ""])[1]).strip()
+            traffic = (re.search(r"<ht:approx_traffic>(.*?)</ht:approx_traffic>", block) or [None, ""])[1]
+            # Solo el título de la búsqueda: las noticias asociadas mencionan de todo y dan falsos positivos
+            if not title or not pat.search(norm_txt(title)):
+                continue
+            hit = next((x for x in keep if x["geo"] == geo and x["title"].lower() == title.lower()), None)
+            if hit:
+                hit["last_seen"], hit["traffic"] = now, traffic or hit["traffic"]
+            else:
+                keep.append({"geo": geo, "title": title, "traffic": traffic, "first_seen": now, "last_seen": now})
+    if not seen_any:
+        return prev.get("trends")
+    keep.sort(key=lambda x: -x["last_seen"])
+    print(f"  Google Trends: {len(keep)} búsquedas de videojuegos en los últimos 7 días")
+    return {"fetched_at": now, "items": keep, "source": "https://trends.google.com/trending?geo=MX"}
+
+
+def collect_ios(prev):
+    """Top 10 de juegos para iPhone en México (gratis y por ingresos), del feed de Apple."""
+    now = int(time.time())
+    if now - (prev.get("ios") or {}).get("fetched_at", 0) < IOS_EVERY:
+        return prev.get("ios")
+    out = {"fetched_at": now, "source": "https://apps.apple.com/mx/charts/iphone/games-apps/6014"}
+    for key, feed in (("free", "topfreeapplications"), ("grossing", "topgrossingapplications")):
+        d = get_json(IOS_URL.format(feed)) or {}
+        entries = (d.get("feed") or {}).get("entry") or []
+        out[key] = [{"name": e["im:name"]["label"], "artist": (e.get("im:artist") or {}).get("label"),
+                     "url": (e.get("id") or {}).get("label")} for e in entries]
+    if not out["free"] and not out["grossing"]:
+        problem("  ! App Store México: sin datos" + ("; se conservan los anteriores" if prev.get("ios") else ""))
+        return prev.get("ios")
+    print(f"  App Store México: {len(out['free'])} gratis, {len(out['grossing'])} por ingresos")
+    return out
+
+
+def collect_interest():
+    prev = read_json(INTEREST_OUT_PATH)
+    out = {"wiki": collect_wiki(prev), "trends": collect_trends(prev), "ios": collect_ios(prev)}
+    INTEREST_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def collect(db):
     ts = int(time.time())
     charts = get_json(CHARTS_URL)
@@ -534,6 +671,7 @@ def collect(db):
         names.update(dict(db.execute(f"SELECT appid, name FROM apps WHERE appid IN ({','.join('?' * len(appids))})", appids)))
     collect_prices(appids + [i["appid"] for i in items], names)
     collect_fortnite(db)
+    collect_interest()
 
     rows = []
     for appid in appids:
