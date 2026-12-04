@@ -270,7 +270,9 @@ def foot_html(es_path):
             f'    <p>{T("GamePulse junta los datos que publica cada plataforma, con su fuente y su fecha. Las tiendas solo publican posiciones; las cifras vienen de Steam (jugadores) y Nintendo (unidades vendidas).", "GamePulse gathers the data each platform publishes, with its source and date. Stores only publish positions; the figures come from Steam (players) and Nintendo (units sold).")}</p>\n'
             f'    <p><a href="{rel}">{T("Inicio", "Home")}</a> · <a href="{rel}{s("juegos")}/">{T("Juegos", "Games")}</a> · '
             f'<a href="{rel}fortnite/">{T("Jugadores de Fortnite", "Fortnite players")}</a> · <a href="{rel}{s("semana")}/">{T("Resumen semanal", "Weekly summary")}</a> · <a href="{rel}{s("comparar")}/">{T("Comparaciones", "Comparisons")}</a> · '
-            f'<a href="{rel}{s("acerca")}/">{T("Acerca de y metodología", "About and methodology")}</a></p>\n'
+            f'<a href="{rel}{s("acerca")}/">{T("Acerca de y metodología", "About and methodology")}</a> · '
+            f'<a href="{rel}{s("legal")}/">{T("Aviso legal y privacidad", "Legal notice and privacy")}</a></p>\n'
+            f'    <p class="fine">{T("© 2026 GamePulse. Todos los derechos reservados sobre el diseño, los textos, las gráficas y el código. Los datos son de sus fuentes y los nombres de juegos y marcas, de sus dueños.", "© 2026 GamePulse. All rights reserved on the design, text, charts and code. The data belongs to its sources and game names and trademarks to their owners.")}</p>\n'
             f'  </footer>\n  <script src="{root}game.js" defer></script>\n</body>\n</html>\n')
 
 

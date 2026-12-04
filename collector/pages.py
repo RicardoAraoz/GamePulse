@@ -581,6 +581,61 @@ def write_about(web, base, updated_iso):
     return ["acerca/"]
 
 
+# ================================================================ aviso legal
+
+LEGAL = [
+    (("Quién publica este sitio", "Who publishes this site"),
+     [("GamePulse es un proyecto independiente que reúne datos públicos sobre videojuegos. No está afiliado con Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch ni Wikimedia, ni recibe pago de ellos.",
+       "GamePulse is an independent project that gathers public data about video games. It is not affiliated with, or paid by, Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch or Wikimedia.")]),
+    (("Derechos de autor", "Copyright"),
+     [("El diseño del sitio, sus textos, gráficas, compilaciones, tablas, código y la marca GamePulse son propiedad de GamePulse, con todos los derechos reservados. No se permite copiar, reproducir, republicar ni distribuir el sitio o partes sustanciales de él, ni crear sitios derivados, sin autorización previa por escrito.",
+       "The site's design, text, charts, compilations, tables, code and the GamePulse brand belong to GamePulse, with all rights reserved. Copying, reproducing, republishing or distributing the site or substantial parts of it, or building derivative sites, is not allowed without prior written permission."),
+      ("Puedes citar cifras o enlazar páginas concretas siempre que menciones a GamePulse y enlaces la página de origen.",
+       "You may quote figures or link to specific pages as long as you credit GamePulse and link to the source page."),
+      ("Los datos (jugadores, ventas, posiciones, precios) pertenecen a las fuentes que los publican, enlazadas en cada sección. Los nombres de juegos, consolas y empresas son marcas de sus respectivos dueños y se usan solo para identificarlos.",
+       "The data (players, sales, rankings, prices) belongs to the sources that publish it, linked in each section. Names of games, consoles and companies are trademarks of their respective owners and are used only to identify them.")]),
+    (("Uso del sitio", "Use of the site"),
+     [("No se permite usar el sitio para atacarlo, sobrecargarlo, descargarlo de forma masiva y automatizada, ni para hacerse pasar por GamePulse.",
+       "You may not use the site to attack it, overload it, download it in bulk by automated means, or impersonate GamePulse.")]),
+    (("Exactitud de los datos", "Accuracy of the data"),
+     [("Los datos se toman de fuentes oficiales y se actualizan de forma automática, pero pueden tener retrasos o errores de la fuente. Se ofrecen como información general, sin garantía, y no son asesoría de inversión ni de compra. Los sitios externos enlazados son responsabilidad de sus dueños.",
+       "The data is taken from official sources and updated automatically, but it may be delayed or contain errors from the source. It is offered as general information, without warranty, and is not investment or purchasing advice. Linked external sites are the responsibility of their owners.")]),
+    (("Privacidad", "Privacy"),
+     [("GamePulse no pide ni guarda datos personales: no hay registro, formularios ni cookies.",
+       "GamePulse does not ask for or store personal data: there are no accounts, forms or cookies."),
+      ("Para saber cuántas visitas recibe, el sitio usa GoatCounter, un contador que no usa cookies, no guarda tu dirección IP y solo da totales (páginas vistas, país, tipo de navegador y sitio de procedencia).",
+       "To know how many visits it gets, the site uses GoatCounter, a counter that uses no cookies, does not store your IP address and only reports totals (page views, country, browser type and referring site)."),
+      ("Si eliges tema claro u oscuro, esa preferencia se guarda solo en tu navegador.",
+       "If you choose a light or dark theme, that preference is stored only in your browser.")]),
+    (("Ley aplicable", "Governing law"),
+     [("Este aviso se rige por las leyes de los Estados Unidos Mexicanos, incluida la Ley Federal del Derecho de Autor, sin perjuicio de los derechos que la ley te reconozca como usuario.",
+       "This notice is governed by the laws of Mexico, including the Federal Copyright Law, without prejudice to the rights the law grants you as a user.")]),
+]
+
+
+def write_legal(web, base, updated_iso):
+    for lang in ("es", "en"):
+        i18n.set_lang(lang)
+        es_path = "legal/"
+        root, rel = i18n.rels(es_path)
+        title = T("Aviso legal, derechos de autor y privacidad | GamePulse", "Legal notice, copyright and privacy | GamePulse")
+        desc = T("Quién publica GamePulse, qué se puede y no se puede hacer con su contenido y qué datos recoge (ninguno personal).",
+                 "Who publishes GamePulse, what you can and can't do with its content, and what data it collects (no personal data).")
+        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Aviso legal", "Legal notice"), es_path)])
+        o = [head(title, desc, es_path, base, ld)]
+        o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Aviso legal", "Legal notice"), None)))
+        o.append(f'    <section class="game-hero">\n      <h1>{T("Aviso legal y privacidad", "Legal notice and privacy")}</h1>\n'
+                 f'      <p class="lede">{T("Derechos de autor, condiciones de uso y privacidad de GamePulse.", "GamePulse copyright, terms of use and privacy.")}</p>\n    </section>\n')
+        o.append('    <section class="card">\n')
+        for (h_es, h_en), paras in LEGAL:
+            o.append(f"      <div class=\"qa\"><h3>{e(T(h_es, h_en))}</h3>" + "".join(f"<p>{e(T(a, b))}</p>" for a, b in paras) + "</div>\n")
+        o.append(f'      <footer class="card-foot"><span>{T("Última actualización", "Last updated")}: <time datetime="2026-12-04">{fdate("2026-12-04")}</time>.</span></footer>\n')
+        o.append("    </section>\n  </main>\n" + foot_html(es_path))
+        write(web, es_path, "".join(o))
+    i18n.set_lang("es")
+    return ["legal/"]
+
+
 # ================================================================ fortnite
 
 GENRE_ES = {"survival": "Supervivencia", "strategy": "Estrategia", "sports-racing": "Deportes y carreras",
@@ -689,4 +744,5 @@ def write_pages(web, base, load, root, analytics=""):
     paths += write_compare(web, base, load("platforms.json"), updated_iso)
     paths += write_fortnite(web, base, load("fortnite.json"), updated_iso)
     paths += write_about(web, base, updated_iso)
+    paths += write_legal(web, base, updated_iso)
     return paths

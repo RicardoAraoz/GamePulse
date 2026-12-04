@@ -134,6 +134,9 @@ BODY = [
     ('<a href="fortnite/">Islas más jugadas por género</a>', '<a href="fortnite/">Most played islands by genre</a>'),
     ("<td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td>",
      "<td>Fortnite Data API (Epic)</td><td>Fortnite players per hour (in a match and in the game) and top-ranked creator islands by genre</td><td>Hourly</td>"),
+    # Pie: derechos y aviso legal
+    ('<a href="legal/">Aviso legal y privacidad</a>', '<a href="legal/">Legal notice and privacy</a>'),
+    ("© 2026 GamePulse. Todos los derechos reservados sobre el diseño, los textos, las gráficas y el código. Los datos son de sus fuentes y los nombres de juegos y marcas, de sus dueños.", "© 2026 GamePulse. All rights reserved on the design, text, charts and code. The data belongs to its sources and game names and trademarks to their owners."),
     # Twitch e IGDB
     ("<h2>Lo más visto en Twitch</h2>", "<h2>Most watched on Twitch</h2>"),
     ("Espectadores de los juegos más vistos en Twitch en este momento.", "Viewers of the most watched games on Twitch right now."),

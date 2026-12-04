@@ -12,7 +12,7 @@ MONTHS = {"es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
                  "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
           "en": ["January", "February", "March", "April", "May", "June", "July",
                  "August", "September", "October", "November", "December"]}
-SEG = {"juego": "game", "juegos": "games", "semana": "week", "comparar": "compare", "acerca": "about"}
+SEG = {"juego": "game", "juegos": "games", "semana": "week", "comparar": "compare", "acerca": "about", "legal": "legal"}
 
 
 def set_lang(lang):
