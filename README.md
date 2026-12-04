@@ -166,3 +166,35 @@ gh secret set TWITCH_CLIENT_SECRET -R RicardoAraoz/GamePulse
 ```
 
 Para probar en local, expórtalos como variables de entorno antes de correr `collector/collect.py`. IGDB pide citar la fuente (enlace a IGDB.com), que ya está en la tarjeta.
+
+## Mudanza a Cloudflare Pages con dominio propio y repositorio privado
+
+El workflow ya está preparado: publica en Cloudflare Pages en cuanto existan sus claves, y sigue publicando en GitHub Pages hasta que lo apagues. Cloudflare aplica las cabeceras de seguridad de `web/_headers` (se genera solo, con la misma CSP de las páginas).
+
+1. **Cuenta y proyecto.** En https://dash.cloudflare.com crea una cuenta (con verificación en dos pasos) y, en *Workers & Pages → Create → Pages → Upload assets*, un proyecto llamado `gamepulse` (sube cualquier archivo; el workflow lo reemplaza).
+2. **Token.** En *My Profile → API Tokens → Create Token* usa la plantilla *Edit Cloudflare Workers* o un token personalizado con permiso *Account → Cloudflare Pages → Edit*. Copia también tu *Account ID* (aparece en la página de inicio de la cuenta).
+3. **Secretos en GitHub** (cada comando pide el valor):
+
+```bash
+gh secret set CLOUDFLARE_API_TOKEN -R RicardoAraoz/GamePulse
+gh secret set CLOUDFLARE_ACCOUNT_ID -R RicardoAraoz/GamePulse
+```
+
+   La siguiente corrida publica en `https://gamepulse.pages.dev/`. Revisa que todo se vea bien ahí.
+4. **Dominio.** Cómpralo (Cloudflare Registrar lo vende a precio de costo) y conéctalo en el proyecto: *Custom domains → Set up a custom domain*. Activa el bloqueo del registrador y DNSSEC.
+5. **Avisar al sitio de su dirección nueva:**
+
+```bash
+gh variable set SITE_URL -R RicardoAraoz/GamePulse --body "https://TU-DOMINIO/"
+```
+
+   y cambia `"url"` en `site.json`. En Google Search Console y Bing Webmaster Tools agrega el dominio nuevo y envía su sitemap.
+6. **Apagar GitHub Pages** (ahorra minutos de Actions):
+
+```bash
+gh variable set GITHUB_PAGES -R RicardoAraoz/GamePulse --body off
+```
+
+7. **Repositorio privado y redirección de la dirección vieja.** Renombra este repositorio (p. ej. `gamepulse-src`) y hazlo privado. Crea un repositorio público nuevo llamado `GamePulse` con las páginas de `python3 collector/redirect_site.py https://TU-DOMINIO/ ../GamePulse-redireccion` y activa GitHub Pages en él («Deploy from a branch»). Así `ricardoaraoz.github.io/GamePulse/...` manda cada página a su ruta en el dominio nuevo.
+8. **Minutos de Actions.** Un repositorio privado gratis tiene 2,000 minutos al mes. Cada corrida cuesta ~2 minutos (~1,450 al mes cada hora) con GitHub Pages apagado; con los dos destinos activos se pasaría del límite.
+9. Cuando el dominio funcione bien en HTTPS, sube `Strict-Transport-Security` en `collector/site_static.py` de `max-age=300` a `max-age=63072000`.

@@ -45,6 +45,28 @@ def site_url():
     return url.rstrip("/") + "/"
 
 
+def write_headers():
+    """web/_headers: cabeceras de seguridad para Cloudflare Pages. La CSP se copia del <meta> de la portada
+    para que las dos nunca difieran (GitHub Pages ignora este archivo)."""
+    m = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', (WEB / "index.html").read_text(encoding="utf-8"))
+    if not m:
+        return
+    (WEB / "_headers").write_text(
+        "# Generado por collector/site_static.py: cabeceras de seguridad para Cloudflare Pages\n"
+        "/*\n"
+        f"  Content-Security-Policy: {html.unescape(m.group(1))}; frame-ancestors 'none'\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  X-Frame-Options: DENY\n"
+        "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n"
+        "  Cross-Origin-Opener-Policy: same-origin\n"
+        # HSTS empieza corto; súbelo a 63072000 (2 años) cuando el dominio propio funcione bien en HTTPS
+        "  Strict-Transport-Security: max-age=300\n"
+        "\n"
+        "/data/*\n"
+        "  Cache-Control: public, max-age=300\n", encoding="utf-8")
+
+
 def site_config():
     try:
         return json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
@@ -299,6 +321,7 @@ def write_static():
     LANG = "es"
     tag = analytics_tag()
 
+    write_headers()
     (WEB / "robots.txt").write_text(
         "# Buscadores y asistentes de IA (visibilidad en respuestas)\n"
         "User-agent: Googlebot\nUser-agent: Bingbot\nUser-agent: OAI-SearchBot\nUser-agent: ChatGPT-User\n"

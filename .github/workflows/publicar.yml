@@ -42,6 +42,13 @@ jobs:
       id-token: write
     outputs:
       collect: ${{ steps.collect.outcome }}
+    # Destinos de publicación (Settings → Secrets and variables → Actions):
+    #  - Cloudflare Pages: secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (variable opcional CF_PROJECT).
+    #  - GitHub Pages: activo salvo que la variable GITHUB_PAGES valga "off".
+    #  - Dominio público: variable SITE_URL (p. ej. https://gamepulse.mx/); si no existe, la de GitHub Pages.
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      GH_PAGES: ${{ vars.GITHUB_PAGES != 'off' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -50,6 +57,7 @@ jobs:
           python-version: "3.13"
 
       - id: pages
+        if: env.GH_PAGES == 'true'
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       # El historial (SQLite) y los últimos JSON viven en la caché de Actions, no en el repo,
@@ -100,7 +108,7 @@ jobs:
         id: collect
         continue-on-error: true
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
           # Claves de una app de Twitch (también sirven para IGDB). Si no existen, se omiten esas fuentes.
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
@@ -143,12 +151,26 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" respaldo
           echo "Respaldo guardado en la rama respaldo"
 
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - name: Publicar en Cloudflare Pages
+        if: env.HAS_CF == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.171.0 pages deploy web --project-name="${{ vars.CF_PROJECT || 'gamepulse' }}" --branch=main --commit-dirty=true
+
+      - name: Avisar a Bing por IndexNow (dominio propio)
+        if: env.HAS_CF == 'true' && vars.SITE_URL != ''
+        continue-on-error: true
+        run: python3 collector/indexnow.py "${{ vars.SITE_URL }}" ${{ github.event_name == 'schedule' && '--daily' || '' }}
+
+      - if: env.GH_PAGES == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: web
 
   deploy:
     needs: build
+    if: vars.GITHUB_PAGES != 'off'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -166,7 +188,7 @@ jobs:
   # Si alguna fuente falló, este paso queda en rojo y GitHub te avisa por correo.
   # La página se publica igual, con el último dato bueno y el aviso de «datos atrasados».
   avisar:
-    needs: [build, deploy]
+    needs: build
     if: needs.build.outputs.collect == 'failure'
     runs-on: ubuntu-latest
     steps:
