@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from games import write_game_pages
+from pages import write_pages
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -232,8 +233,9 @@ def write_static():
         "# User-agent: GPTBot\n# User-agent: ClaudeBot\n# User-agent: Google-Extended\n"
         "# User-agent: Applebot-Extended\n# User-agent: CCBot\n# Disallow: /\n\n"
         f"User-agent: *\nAllow: /\n\nSitemap: {url}sitemap.xml\n", encoding="utf-8")
-    pages = write_game_pages(WEB, url, load, tag)
-    locs = [url, f"{url}juegos/"] + [url + p for p in pages]
+    pages = write_game_pages(WEB, url, load, tag, state_dir=ROOT / "data" / "estado")
+    extra = write_pages(WEB, url, load, ROOT, tag)
+    locs = [url, f"{url}juegos/"] + [url + p for p in extra] + [url + p for p in pages]
     (WEB / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

@@ -36,6 +36,10 @@ jobs:
   build:
     if: github.event.schedule != '37 6 1 * *'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # para el respaldo diario en la rama «respaldo»
+      pages: write
+      id-token: write
     outputs:
       collect: ${{ steps.collect.outcome }}
     steps:
@@ -50,7 +54,9 @@ jobs:
 
       # El historial (SQLite) y los últimos JSON viven en la caché de Actions, no en el repo,
       # para que el repositorio no crezca con cada corrida.
+      # Ojo: no cambiar estas rutas; la caché depende de ellas y se perdería el historial.
       - name: Recuperar historial
+        id: cache
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -58,6 +64,33 @@ jobs:
             web/data
           key: datos-${{ github.run_id }}
           restore-keys: datos-
+
+      # Registro de páginas de juegos y semanas cerradas (caché aparte)
+      - name: Recuperar estado
+        id: estado
+        uses: actions/cache/restore@v4
+        with:
+          path: data/estado
+          key: estado-${{ github.run_id }}
+          restore-keys: estado-
+
+      # Si GitHub borró la caché, se recupera el último respaldo diario
+      - name: Recuperar respaldo
+        if: steps.cache.outputs.cache-matched-key == '' || steps.estado.outputs.cache-matched-key == ''
+        run: |
+          if git fetch --depth=1 origin respaldo 2>/dev/null; then
+            if [ -z "${{ steps.cache.outputs.cache-matched-key }}" ]; then
+              git archive FETCH_HEAD | tar -x -C .          # todo: base de datos, estado y JSON
+            else
+              git archive FETCH_HEAD data/estado | tar -x -C . || true   # solo el estado; la base de la caché es más nueva
+            fi
+            echo "Recuperado del respaldo"
+          else
+            echo "No hay respaldo todavía"
+          fi
+
+      - name: Instalar Pillow (imágenes para compartir)
+        run: pip install --quiet pillow
 
       - name: Recolectar
         id: collect
@@ -74,6 +107,34 @@ jobs:
             data/telemetria.db
             web/data
           key: datos-${{ github.run_id }}
+
+      - name: Guardar estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/estado
+          key: estado-${{ github.run_id }}
+
+      # Una vez al día (y en cada push) copia el historial a la rama «respaldo», con un solo commit
+      - name: Respaldar historial
+        if: always() && (github.event_name != 'schedule' || github.event.schedule == '7 * * * *')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%H)" != "06" ]; then exit 0; fi
+          [ -f data/telemetria.db ] || exit 0
+          R=$(mktemp -d)
+          mkdir -p "$R/data" "$R/web/data"
+          cp data/telemetria.db "$R/data/"
+          [ -d data/estado ] && cp -r data/estado "$R/data/"
+          for f in steam xbox stores; do [ -f web/data/$f.json ] && cp web/data/$f.json "$R/web/data/"; done
+          cd "$R"
+          git init -q -b respaldo
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Respaldo del historial $(date -u +%F)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" respaldo
+          echo "Respaldo guardado en la rama respaldo"
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -8,7 +8,8 @@
       "units": 157.2,
       "as_of": "2026-09-30",
       "current": true,
-      "approx": false
+      "approx": false,
+      "launch": "2017-03-03"
     },
     {
       "id": "ps5",
@@ -18,7 +19,8 @@
       "as_of": "2026-11-10",
       "current": true,
       "approx": true,
-      "label": "Más de 100 M"
+      "label": "Más de 100 M",
+      "launch": "2020-11-12"
     },
     {
       "id": "switch2",
@@ -27,7 +29,8 @@
       "units": 26.35,
       "as_of": "2026-09-30",
       "current": true,
-      "approx": false
+      "approx": false,
+      "launch": "2025-06-05"
     },
     {
       "id": "ps4",
@@ -37,7 +40,8 @@
       "as_of": "2022-06-30",
       "current": false,
       "approx": true,
-      "label": "Más de 117 M"
+      "label": "Más de 117 M",
+      "launch": "2013-11-15"
     },
     {
       "id": "3ds",
@@ -46,7 +50,8 @@
       "units": 75.94,
       "as_of": "2026-09-30",
       "current": false,
-      "approx": false
+      "approx": false,
+      "launch": "2011-02-26"
     },
     {
       "id": "wiiu",
@@ -55,7 +60,8 @@
       "units": 13.56,
       "as_of": "2026-09-30",
       "current": false,
-      "approx": false
+      "approx": false,
+      "launch": "2012-11-18"
     },
     {
       "id": "xsx",
@@ -82,7 +88,8 @@
           "url": "https://www.vgchartz.com/charts/platform_totals/Hardware.php",
           "note": "Ventas a consumidor estimadas"
         }
-      ]
+      ],
+      "launch": "2020-11-10"
     }
   ],
   "hardware_notes": [

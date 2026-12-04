@@ -16,6 +16,8 @@ import shutil
 import unicodedata
 from datetime import datetime, timezone
 
+import ogimg
+
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
           "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 SUFFIX = re.compile(r"\s+(x|enhanced|remastered|definitive edition|game of the year edition)$")
@@ -66,7 +68,7 @@ def mill(v):
 
 # ---------------------------------------------------------------- reunir datos
 
-def collect_games(steam, stores, xbox, plat, nin):
+def collect_games(steam, stores, xbox, plat, nin, known=None):
     games = {}
 
     def g(name):
@@ -149,14 +151,19 @@ def collect_games(steam, stores, xbox, plat, nin):
                     "detail": f"{mill(t['units'])} de unidades vendidas", "units": t["units"],
                     "when": f"al {fdate(p['as_of'])}", "src": nin["source"]})
 
-    # slugs únicos
-    used = {}
+    # slugs únicos y estables: un juego ya publicado conserva su dirección
+    known = known or {}
+    used = set(known.values())
     for it in sorted(games.values(), key=lambda x: -x["score"]):
-        s = slugify(it["name"])
-        if s in used:
-            s = f"{s}-{len([u for u in used if u.startswith(s)]) + 1}"
-        used[s] = True
-        it["slug"] = s
+        if it["key"] in known:
+            it["slug"] = known[it["key"]]
+            continue
+        base_slug = slugify(it["name"])
+        slug, n = base_slug, 2
+        while slug in used:
+            slug, n = f"{base_slug}-{n}", n + 1
+        used.add(slug)
+        it["slug"] = slug
     return games
 
 
@@ -176,9 +183,11 @@ HEAD = """<!doctype html>
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{desc}">
   <meta property="og:url" content="{url}">
-  <meta property="og:image" content="{base}og.png">
+  <meta property="og:image" content="{img}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="{base}og.png">
+  <meta name="twitter:image" content="{img}">
   <link rel="icon" href="{rel}favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{rel}apple-touch-icon.png">
   <link rel="stylesheet" href="{rel}styles.css">
@@ -196,6 +205,8 @@ HEAD = """<!doctype html>
         <a href="{rel}#populares">Lo más popular</a>
         <a href="{rel}#vendidos">Más vendidos</a>
         <a href="{rel}juegos/">Juegos</a>
+        <a href="{rel}semana/">Semana</a>
+        <a href="{rel}comparar/">Comparar</a>
       </nav>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar tema">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -206,6 +217,7 @@ HEAD = """<!doctype html>
 
 FOOT = """  <footer class="wrap site-foot">
     <p>GamePulse junta los datos que publica cada plataforma, con su fuente y su fecha. Las tiendas solo publican posiciones; las cifras vienen de Steam (jugadores) y Nintendo (unidades vendidas).</p>
+    <p><a href="{rel}">Inicio</a> · <a href="{rel}juegos/">Juegos</a> · <a href="{rel}semana/">Resumen semanal</a> · <a href="{rel}comparar/">Comparaciones</a> · <a href="{rel}acerca/">Acerca de y metodología</a></p>
   </footer>
   <script src="{rel}game.js" defer></script>
 </body>
@@ -306,7 +318,14 @@ def answer(it):
     return f"{name} está en el puesto {en['pos']} de {en['store']}: {en['list'][0].lower() + en['list'][1:]} ({en['when']})."
 
 
-def game_page(it, base, updated, related, updated_iso):
+def past(txt):
+    """La respuesta en pasado, para juegos que ya no están en las listas."""
+    for x, y in ((" tiene ", " tenía "), (" y es el ", " y era el "), (" está en ", " estaba en "), ("Nintendo reporta ", "Nintendo reportaba ")):
+        txt = txt.replace(x, y)
+    return txt
+
+
+def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
     rel = "../../"
     url = f"{base}juego/{it['slug']}/"
     name = it["name"]
@@ -338,20 +357,24 @@ def game_page(it, base, updated, related, updated_iso):
     extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
     if not indexable(it):
         extra += '  <meta name="robots" content="noindex, follow">\n'
-    if it["series"]:
+    if it["series"] and not stale:
         extra += f'  <script src="{rel}vendor/echarts-5.5.1.min.js" defer></script>\n'
-    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS)]
+    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS, img=img or f"{base}og.png")]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <a href="{rel}juegos/">Juegos</a> › <span>{e(name)}</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>{e(name)}</h1>\n')
     who = stores[0] if len(stores) == 1 else ", ".join(stores[:-1]) + " y " + stores[-1]
-    out.append(f'      <p class="lede">{e(answer(it))} Datos oficiales de {e(who)}, actualizados el '
-               f'<time datetime="{updated_iso}">{updated}</time>.</p>\n')
+    if stale:
+        out.append(f'      <p class="lede">{e(name)} ya no aparece en ninguna de las listas oficiales que sigue GamePulse desde el '
+                   f'<time datetime="{stale}">{fdate(stale)}</time>. Su último dato registrado: {e(past(answer(it)))}</p>\n')
+    else:
+        out.append(f'      <p class="lede">{e(answer(it))} Datos oficiales de {e(who)}, actualizados el '
+                   f'<time datetime="{updated_iso}">{updated}</time>.</p>\n')
     links = store_links(it)
     if links:
         out.append(f'      <p class="game-links">{" · ".join(links)}</p>\n')
     out.append("    </section>\n")
-    tiles = kpis(it)
+    tiles = [] if stale else kpis(it)
     if tiles:
         out.append('    <div class="kpis game-kpis">\n')
         for br, plat, val, metric, note in tiles:
@@ -359,7 +382,7 @@ def game_page(it, base, updated, related, updated_iso):
                        f'<div class="kpi-value">{e(val)}</div><div class="kpi-metric">{e(metric)}</div>'
                        f'<div class="kpi-note">{e(note)}</div></div>\n')
         out.append("    </div>\n")
-    if it["series"]:
+    if it["series"] and not stale:
         pts = it["series"]
         out.append('    <section class="card">\n      <header class="card-head"><div><h2>Jugadores en Steam</h2>'
                    f'<p class="sub">Jugadores conectados en cada captura de GamePulse, desde el {fts(pts[0][0])}.</p></div>'
@@ -369,7 +392,7 @@ def game_page(it, base, updated, related, updated_iso):
                    '      <footer class="card-foot"><span>El historial empieza cuando GamePulse comenzó a registrar este juego; se llena con el tiempo.</span></footer>\n'
                    "    </section>\n")
     # Dónde aparece (tabla sin colores, bordes simples)
-    out.append('    <section class="card">\n      <header class="card-head"><div><h2>Dónde aparece</h2>'
+    out.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{"Dónde aparecía" if stale else "Dónde aparece"}</h2>'
                '<p class="sub">Su posición en cada lista oficial. Las tiendas publican el orden, no las cifras de venta.</p></div></header>\n'
                '      <div class="table-plain"><table><thead><tr><th>Tienda</th><th>Lista</th><th class="num">Puesto</th><th>Detalle</th><th>Fecha del dato</th></tr></thead><tbody>\n')
     for en in it["entries"]:
@@ -391,7 +414,7 @@ def game_page(it, base, updated, related, updated_iso):
     return "".join(out)
 
 
-def index_page(games, base, updated, updated_iso):
+def index_page(games, base, updated, updated_iso, gone=()):
     rel = "../"
     title = "Todos los juegos: jugadores, ventas y rankings | GamePulse"
     desc = "Índice de juegos con sus datos oficiales en Steam, Xbox, PlayStation Store y Nintendo: jugadores, unidades vendidas y posiciones en cada tienda."
@@ -409,7 +432,7 @@ def index_page(games, base, updated, updated_iso):
             {"@type": "ListItem", "position": 2, "name": "Juegos", "item": url}]},
     ]}
     extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
-    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS)]
+    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS, img=f"{base}og.png")]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <span>Juegos</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>Juegos</h1>\n      <p class="lede">{len(games)} juegos aparecen hoy en alguna lista oficial de Steam, Xbox, PlayStation Store o Nintendo. Actualizado el <time datetime="{updated_iso}">{updated}</time>.</p>\n')
@@ -427,7 +450,15 @@ def index_page(games, base, updated, updated_iso):
                '<a href="https://blog.playstation.com/" target="_blank" rel="noopener">PlayStation Blog</a> (más descargados del mes) y '
                '<a href="https://www.nintendo.co.jp/ir/en/finance/software/index.html" target="_blank" rel="noopener">Nintendo IR</a>. '
                f'Detalle de cada fuente en <a href="{rel}#fuentes">Fuentes</a>.</p>\n'
-               "    </section>\n  </main>\n")
+               "    </section>\n")
+    if gone:
+        out.append('    <section class="card">\n      <header class="card-head"><div><h2>Ya no están en las listas</h2>'
+                   '<p class="sub">Juegos que salieron de todas las listas oficiales. Su página conserva el último dato.</p></div></header>\n'
+                   '      <ul class="related">\n')
+        for it, last in sorted(gone, key=lambda x: x[1], reverse=True):
+            out.append(f'        <li><a href="{rel}juego/{it["slug"]}/">{e(it["name"])}</a> <span class="sub">· hasta el {fdate(last)}</span></li>\n')
+        out.append("      </ul>\n    </section>\n")
+    out.append("  </main>\n")
     out.append(FOOT.format(rel=rel))
     return "".join(out)
 
@@ -435,27 +466,79 @@ def index_page(games, base, updated, updated_iso):
 ANALYTICS = ""  # etiqueta de GoatCounter; la pone write_game_pages
 
 
-def write_game_pages(web, base, load, analytics=""):
+def og_for(it, path, updated, stale=None):
+    """Imagen para compartir del juego: su cifra principal y dónde aparece."""
+    tiles = kpis(it)
+    stores = sorted({en["store"] for en in it["entries"]}, key=["Steam", "Xbox", "PlayStation", "Nintendo"].index)
+    if tiles:
+        _, plat, value, metric, _ = tiles[0]
+        metric = f"{metric} · {plat}" if plat not in metric else metric
+    else:
+        value, metric = "", ""
+    rows = [(br, plat, f"{val} · {met[:22]}") for br, plat, val, met, _ in tiles[1:5]]
+    foot = f"Último dato · {fdate(stale)}" if stale else f"Datos oficiales · {updated}"
+    return ogimg.render(path, it["name"], value, metric, rows=rows, kicker=" · ".join(stores), foot=foot)
+
+
+STALE_INDEX_DAYS = 180  # un juego que salió de las listas se sigue indexando este tiempo
+
+
+def write_game_pages(web, base, load, analytics="", state_dir=None):
     global ANALYTICS
     ANALYTICS = analytics
     steam, stores, xbox = load("steam.json"), load("stores.json"), load("xbox.json")
     plat, nin = load("platforms.json"), load("nintendo.json")
-    games = collect_games(steam, stores, xbox, plat, nin)
     updated_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     updated = fdate(updated_iso)
+
+    # Registro de todos los juegos que han tenido página, para no romper sus direcciones
+    seen_path = state_dir / "juegos.json" if state_dir else None
+    seen = {}
+    if seen_path and seen_path.exists():
+        try:
+            seen = json.loads(seen_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            seen = {}
+    games = collect_games(steam, stores, xbox, plat, nin, known={k: v["slug"] for k, v in seen.items()})
+    for k, it in games.items():
+        prev = seen.get(k, {})
+        seen[k] = {"slug": it["slug"], "name": it["name"], "first_seen": prev.get("first_seen", updated_iso),
+                   "last_seen": updated_iso, "item": {kk: vv for kk, vv in it.items() if kk != "series"}}
+    gone = [(dict(v["item"], series=None), v["last_seen"]) for k, v in seen.items() if k not in games]
     top = sorted(games.values(), key=lambda x: -x["score"])
+    images = ogimg.available()
 
     out_dir = web / "juego"
     if out_dir.exists():
-        shutil.rmtree(out_dir)  # los juegos que salieron de todas las listas dejan de tener página
+        shutil.rmtree(out_dir)
+    sitemap = []
     for it in games.values():
         mine = {en["store"] for en in it["entries"]}
         related = [r for r in top if r is not it and mine & {en["store"] for en in r["entries"]}][:8]
         d = out_dir / it["slug"]
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(game_page(it, base, updated, related, updated_iso), encoding="utf-8")
+        img = f"{base}juego/{it['slug']}/og.png" if images and og_for(it, d / "og.png", updated) else None
+        (d / "index.html").write_text(game_page(it, base, updated, related, updated_iso, img=img), encoding="utf-8")
+    for it, last in gone:
+        days = (datetime.fromisoformat(updated_iso) - datetime.fromisoformat(last)).days
+        it["_index"] = indexable(it) and days <= STALE_INDEX_DAYS
+        mine = {en["store"] for en in it["entries"]}
+        related = [r for r in top if mine & {en["store"] for en in r["entries"]}][:8]
+        d = out_dir / it["slug"]
+        d.mkdir(parents=True, exist_ok=True)
+        img = f"{base}juego/{it['slug']}/og.png" if images and og_for(it, d / "og.png", updated, stale=last) else None
+        page = game_page(it, base, updated, related, updated_iso, img=img, stale=last)
+        if not it["_index"] and "noindex" not in page:
+            page = page.replace("</head>", '  <meta name="robots" content="noindex, follow">\n</head>', 1)
+        (d / "index.html").write_text(page, encoding="utf-8")
     (web / "juegos").mkdir(exist_ok=True)
-    (web / "juegos" / "index.html").write_text(index_page(list(games.values()), base, updated, updated_iso), encoding="utf-8")
+    (web / "juegos" / "index.html").write_text(
+        index_page(list(games.values()), base, updated, updated_iso, gone=gone), encoding="utf-8")
     (web / "data" / "games.json").write_text(
-        json.dumps({k: v["slug"] for k, v in games.items()}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return [f"juego/{it['slug']}/" for it in top if indexable(it)]  # el sitemap solo lleva las indexables
+        json.dumps({k: v["slug"] for k, v in seen.items()}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if seen_path:
+        seen_path.parent.mkdir(parents=True, exist_ok=True)
+        seen_path.write_text(json.dumps(seen, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # el sitemap solo lleva las indexables
+    return ([f"juego/{it['slug']}/" for it in top if indexable(it)] +
+            [f"juego/{it['slug']}/" for it, _ in gone if it["_index"]])

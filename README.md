@@ -12,6 +12,9 @@ funciona sin internet.
 | `collector/collect.py` | Recolector: consulta Steam, Xbox y Epic, guarda en SQLite y exporta JSON |
 | `collector/site_static.py` | Escribe el bloque «Datos clave» en texto dentro de `index.html`, la fecha del JSON-LD, `robots.txt` y `sitemap.xml` |
 | `collector/games.py` | Páginas por juego (`web/juego/<slug>/`) e índice `web/juegos/`; las que tienen poco dato llevan `noindex` y no entran al sitemap |
+| `collector/pages.py` | Resumen semanal (`web/semana/`), comparaciones de consolas (`web/comparar/`) y Acerca de (`web/acerca/`) |
+| `collector/ogimg.py` | Imagen para compartir de cada página (1200×630, con Pillow; sin Pillow se usa `web/og.png`) |
+| `data/estado/` | Registro de juegos publicados (para que su página no desaparezca) y semanas cerradas; vive en la caché de Actions |
 | `collector/indexnow.py` | Avisa a Bing por IndexNow de las páginas del sitemap (en cada push y una vez al día); la clave es `web/<clave>.txt` |
 | `site.json` | URL pública del sitio (para canonical, Open Graph y sitemap). En GitHub Actions se toma sola |
 | `.github/workflows/publicar.yml` | Recolecta y publica en GitHub Pages |
@@ -89,8 +92,9 @@ Perplexity, Copilot y Google. Para activarlo, crea la cuenta y pon su código en
 ```
 
 El historial SQLite vive en la caché de GitHub Actions, no en el repositorio, para
-que este no crezca en cada corrida. Si la caché se borra (7 días sin corridas), el
-historial vuelve a empezar desde la copia de `data/telemetria.db` del repositorio.
+que este no crezca en cada corrida. Una vez al día (y en cada push) se copia a la rama
+`respaldo` (un solo commit, que se reemplaza). Si GitHub borra la caché, la siguiente
+corrida recupera el historial de esa rama.
 
 ## Historial
 

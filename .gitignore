@@ -5,3 +5,7 @@ data/collector.log
 web/juego/
 web/juegos/
 web/data/games.json
+web/semana/
+web/comparar/
+web/acerca/
+data/estado/
