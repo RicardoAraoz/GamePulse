@@ -22,27 +22,206 @@
   <meta name="twitter:title" content="GamePulse · Juegos más jugados y consolas vendidas">
   <meta name="twitter:description" content="Steam, PlayStation, Xbox y Nintendo lado a lado, con datos oficiales.">
   <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
   {
-    "@context": "https://schema.org",
-    "@graph": [
-      {"@type": "WebSite", "url": "https://ricardoaraoz.github.io/GamePulse/", "@id": "site", "name": "GamePulse", "inLanguage": "es"},
-      {"@type": "Dataset",
-       "name": "Jugadores, ventas y rankings de videojuegos por plataforma",
-       "description": "Jugadores conectados a Steam, juegos más jugados, más vendidos y más deseados en Steam y Xbox, juegos gratis de Epic, consolas vendidas de Nintendo y PlayStation, usuarios activos de PlayStation e ingresos de Xbox. Cada cifra viene de la fuente oficial que se indica; los estimados de Xbox están marcados como tales.",
-       "inLanguage": "es",
-       "isAccessibleForFree": true,
-       "dateModified": "2026-12-04",
-       "keywords": ["videojuegos", "Steam", "PlayStation", "Xbox", "Nintendo Switch", "Epic Games", "juegos más jugados", "consolas más vendidas"],
-       "variableMeasured": ["Usuarios conectados a Steam", "Jugadores por juego", "Consolas vendidas", "Usuarios activos al mes", "Ingresos de Xbox"],
-       "distribution": [
-         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/steam.json"},
-         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/platforms.json"},
-         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/stores.json"},
-         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/xbox.json"},
-         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/nintendo.json"}
-       ]}
-    ]
+   "@type": "Organization",
+   "@id": "https://ricardoaraoz.github.io/GamePulse/#org",
+   "name": "GamePulse",
+   "url": "https://ricardoaraoz.github.io/GamePulse/",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://ricardoaraoz.github.io/GamePulse/apple-touch-icon.png",
+    "width": 180,
+    "height": 180
+   },
+   "description": "GamePulse compara Steam, PlayStation, Xbox, Nintendo y Epic con los datos que publica cada plataforma, con fuente y fecha.",
+   "sameAs": [
+    "https://github.com/RicardoAraoz/GamePulse"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://ricardoaraoz.github.io/GamePulse/#site",
+   "url": "https://ricardoaraoz.github.io/GamePulse/",
+   "name": "GamePulse",
+   "inLanguage": "es",
+   "publisher": {
+    "@id": "https://ricardoaraoz.github.io/GamePulse/#org"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://ricardoaraoz.github.io/GamePulse/#page",
+   "url": "https://ricardoaraoz.github.io/GamePulse/",
+   "inLanguage": "es",
+   "name": "GamePulse · Juegos más jugados y consolas vendidas",
+   "isPartOf": {
+    "@id": "https://ricardoaraoz.github.io/GamePulse/#site"
+   },
+   "about": {
+    "@id": "https://ricardoaraoz.github.io/GamePulse/#dataset"
+   },
+   "dateModified": "2026-12-04",
+   "image": "https://ricardoaraoz.github.io/GamePulse/og.png"
+  },
+  {
+   "@type": "Dataset",
+   "@id": "https://ricardoaraoz.github.io/GamePulse/#dataset",
+   "url": "https://ricardoaraoz.github.io/GamePulse/",
+   "name": "Jugadores, ventas y rankings de videojuegos por plataforma",
+   "description": "Jugadores conectados a Steam, juegos más jugados, más vendidos y más deseados en Steam y Xbox, juegos gratis de Epic, consolas vendidas de Nintendo y PlayStation, usuarios activos de PlayStation e ingresos de Xbox. Cada cifra viene de la fuente oficial que se indica; los estimados de Xbox están marcados como tales.",
+   "inLanguage": "es",
+   "isAccessibleForFree": true,
+   "dateModified": "2026-12-04",
+   "creator": {
+    "@id": "https://ricardoaraoz.github.io/GamePulse/#org"
+   },
+   "keywords": [
+    "videojuegos",
+    "Steam",
+    "PlayStation",
+    "Xbox",
+    "Nintendo Switch",
+    "Epic Games",
+    "juegos más jugados",
+    "consolas más vendidas"
+   ],
+   "variableMeasured": [
+    "Usuarios conectados a Steam",
+    "Jugadores por juego",
+    "Consolas vendidas",
+    "Usuarios activos al mes",
+    "Ingresos de Xbox"
+   ],
+   "distribution": [
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://ricardoaraoz.github.io/GamePulse/data/steam.json"
+    },
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://ricardoaraoz.github.io/GamePulse/data/platforms.json"
+    },
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://ricardoaraoz.github.io/GamePulse/data/stores.json"
+    },
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://ricardoaraoz.github.io/GamePulse/data/xbox.json"
+    },
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://ricardoaraoz.github.io/GamePulse/data/nintendo.json"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://ricardoaraoz.github.io/GamePulse/#faq",
+   "isPartOf": {
+    "@id": "https://ricardoaraoz.github.io/GamePulse/#page"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Cuántas personas están conectadas a Steam ahora?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Steam tenía 34.9 millones de usuarios conectados el 4 de diciembre de 2026, con un pico de 39.1 millones en las 72 horas anteriores. Fuente: Steam (store.steampowered.com/charts)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuál es el juego más jugado en Steam ahora?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El juego más jugado en Steam el 4 de diciembre de 2026 era Counter-Strike 2, con 1,084,938 jugadores conectados. Le seguían Dota 2 (1,018,878), ROB RUN (371,045), PUBG: BATTLEGROUNDS (358,861), Bongo Cat (192,096). Fuente: Steam Web API (GetNumberOfCurrentPlayers)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuáles son los juegos más vendidos en Steam esta semana?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuáles son los juegos más deseados en Steam?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Los juegos con más listas de deseos en Steam son: Deadlock, Dear Passengers, Light No Fire, Fable, Blight: Survival. Fuente: Steam Top Wishlisted."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuántas PS5 se han vendido?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sony reporta más de 100 millones de consolas PlayStation 5 vendidas en el mundo al 10 de noviembre de 2026. Fuente: Sony Interactive Entertainment."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuántas Nintendo Switch se han vendido?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nintendo reporta 157.2 millones de consolas Nintendo Switch vendidas al 30 de septiembre de 2026. Nintendo Switch 2 suma 26.35 millones a la misma fecha. Fuente: Nintendo IR."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuántas Xbox Series X|S se han vendido?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Microsoft no publica ventas de Xbox Series X|S. Los analistas estiman unos 37 millones (John Welfare y VGChartz, 2026); es una estimación, no un dato oficial."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuántos usuarios activos tiene PlayStation?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "PlayStation tuvo 127 millones de usuarios activos al mes en septiembre de 2026, contando cuentas de PS4 y PS5. Fuente: Sony."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuántos suscriptores tiene Xbox Game Pass?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "34 millones según microsoft en febrero de 2024; unos 30 millones en julio de 2026 según the wall street journal, sin confirmar por microsoft. Es la última cifra pública de Game Pass."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuál es el juego más vendido de Nintendo Switch 2?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Mario Kart World es el juego más vendido de Nintendo Switch 2, con 16.48 millones de unidades al 30 de septiembre de 2026. Fuente: Nintendo IR."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué juego está gratis en Epic Games Store esta semana?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Strange Antiquities se puede obtener gratis en Epic Games Store hasta el 10 de diciembre de 2026. Fuente: Epic Games Store."
+     }
+    }
+   ]
   }
+ ]
+}
   </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -92,19 +271,18 @@
     <section class="card" id="resumen">
       <header class="card-head"><div><h2>Datos clave</h2></div></header>
       <!-- RESUMEN:INICIO -->
-      <p class="sub">Actualizado el 4 de diciembre de 2026. Resumen en texto de las gráficas de esta página.</p>
-      <ul class="facts">
-        <li><b>Steam:</b> 34.9 millones de usuarios conectados al 4 de diciembre de 2026 (pico de 39.1 millones en las últimas 72 horas). Fuente: Steam.</li>
-        <li><b>Juegos más jugados en Steam ahora:</b> Counter-Strike 2 (1,084,938 jugadores), Dota 2 (1,018,878 jugadores), ROB RUN (371,045 jugadores), PUBG: BATTLEGROUNDS (358,861 jugadores), Bongo Cat (192,096 jugadores). Fuente: Steam Web API.</li>
-        <li><b>Más vendidos de la semana en Steam (EE.UU.):</b> Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Fuente: Steam Top Sellers.</li>
-        <li><b>Más deseados en Steam:</b> Deadlock, Dear Passengers, Light No Fire, Fable, Blight: Survival. Fuente: Steam Top Wishlisted.</li>
-        <li><b>Consolas vendidas:</b> Nintendo Switch: 157.2 millones (al 30 de septiembre de 2026); PlayStation 5: más de 100 millones (al 10 de noviembre de 2026); Nintendo Switch 2: 26.35 millones (al 30 de septiembre de 2026). Fuentes: Nintendo IR y Sony Interactive.</li>
-        <li><b>Xbox Series X|S:</b> Microsoft no publica ventas; los analistas estiman unos 37 millones (John Welfare y VGChartz, 2026).</li>
-        <li><b>PlayStation:</b> 127 millones de usuarios activos al mes (septiembre de 2026). Fuente: Sony.</li>
-        <li><b>Suscriptores de Game Pass:</b> 34 millones oficiales en febrero de 2024; unos 30 millones en julio de 2026 según The Wall Street Journal, sin confirmar por Microsoft.</li>
-        <li><b>Juego más vendido de Switch 2:</b> Mario Kart World, 16.48 millones (al 30 de septiembre de 2026). Fuente: Nintendo IR.</li>
-        <li><b>Gratis en Epic Games Store:</b> Strange Antiquities, hasta el 10 de diciembre de 2026.</li>
-      </ul>
+      <p class="sub">Actualizado el <time datetime="2026-12-04">4 de diciembre de 2026</time>. Las respuestas en texto de las gráficas de esta página, con su fuente.</p>
+      <div class="qa"><h3>¿Cuántas personas están conectadas a Steam ahora?</h3><p>Steam tenía 34.9 millones de usuarios conectados el 4 de diciembre de 2026, con un pico de 39.1 millones en las 72 horas anteriores. Fuente: Steam (store.steampowered.com/charts).</p></div>
+      <div class="qa"><h3>¿Cuál es el juego más jugado en Steam ahora?</h3><p>El juego más jugado en Steam el 4 de diciembre de 2026 era Counter-Strike 2, con 1,084,938 jugadores conectados. Le seguían Dota 2 (1,018,878), ROB RUN (371,045), PUBG: BATTLEGROUNDS (358,861), Bongo Cat (192,096). Fuente: Steam Web API (GetNumberOfCurrentPlayers).</p></div>
+      <div class="qa"><h3>¿Cuáles son los juegos más vendidos en Steam esta semana?</h3><p>Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers.</p></div>
+      <div class="qa"><h3>¿Cuáles son los juegos más deseados en Steam?</h3><p>Los juegos con más listas de deseos en Steam son: Deadlock, Dear Passengers, Light No Fire, Fable, Blight: Survival. Fuente: Steam Top Wishlisted.</p></div>
+      <div class="qa"><h3>¿Cuántas PS5 se han vendido?</h3><p>Sony reporta más de 100 millones de consolas PlayStation 5 vendidas en el mundo al 10 de noviembre de 2026. Fuente: Sony Interactive Entertainment.</p></div>
+      <div class="qa"><h3>¿Cuántas Nintendo Switch se han vendido?</h3><p>Nintendo reporta 157.2 millones de consolas Nintendo Switch vendidas al 30 de septiembre de 2026. Nintendo Switch 2 suma 26.35 millones a la misma fecha. Fuente: Nintendo IR.</p></div>
+      <div class="qa"><h3>¿Cuántas Xbox Series X|S se han vendido?</h3><p>Microsoft no publica ventas de Xbox Series X|S. Los analistas estiman unos 37 millones (John Welfare y VGChartz, 2026); es una estimación, no un dato oficial.</p></div>
+      <div class="qa"><h3>¿Cuántos usuarios activos tiene PlayStation?</h3><p>PlayStation tuvo 127 millones de usuarios activos al mes en septiembre de 2026, contando cuentas de PS4 y PS5. Fuente: Sony.</p></div>
+      <div class="qa"><h3>¿Cuántos suscriptores tiene Xbox Game Pass?</h3><p>34 millones según microsoft en febrero de 2024; unos 30 millones en julio de 2026 según the wall street journal, sin confirmar por microsoft. Es la última cifra pública de Game Pass.</p></div>
+      <div class="qa"><h3>¿Cuál es el juego más vendido de Nintendo Switch 2?</h3><p>Mario Kart World es el juego más vendido de Nintendo Switch 2, con 16.48 millones de unidades al 30 de septiembre de 2026. Fuente: Nintendo IR.</p></div>
+      <div class="qa"><h3>¿Qué juego está gratis en Epic Games Store esta semana?</h3><p>Strange Antiquities se puede obtener gratis en Epic Games Store hasta el 10 de diciembre de 2026. Fuente: Epic Games Store.</p></div>
       <!-- RESUMEN:FIN -->
     </section>
 

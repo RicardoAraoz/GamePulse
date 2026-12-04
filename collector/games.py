@@ -285,7 +285,28 @@ def platforms_of(it):
     return p
 
 
-def game_page(it, base, updated, related):
+def indexable(it):
+    """Solo se indexan páginas con una cifra propia o presencia en varias listas; las demás serían páginas casi vacías."""
+    s = it["steam"]
+    return bool((s and (s.get("current") or s.get("peak_today"))) or any(en.get("units") for en in it["entries"])
+                or len(it["entries"]) >= 2)
+
+
+def answer(it):
+    """La respuesta directa: el dato principal del juego en una frase que se entiende sola."""
+    name, s = it["name"], it["steam"]
+    if s and s.get("current"):
+        return (f"{name} tiene {num(s['current'])} jugadores conectados en Steam y es el número {s['rank']} "
+                "de los juegos más jugados de Steam.")
+    nin = next((en for en in it["entries"] if en["store"] == "Nintendo"), None)
+    if nin:
+        console = nin["list"].replace("Más vendidos de ", "").replace(" (acumulado)", "")
+        return f"Nintendo reporta {nin['detail']} de {name} en {console} ({nin['when']})."
+    en = min(it["entries"], key=lambda x: x["pos"])
+    return f"{name} está en el puesto {en['pos']} de {en['store']}: {en['list'][0].lower() + en['list'][1:]} ({en['when']})."
+
+
+def game_page(it, base, updated, related, updated_iso):
     rel = "../../"
     url = f"{base}juego/{it['slug']}/"
     name = it["name"]
@@ -297,19 +318,26 @@ def game_page(it, base, updated, related):
     nin = next((en for en in it["entries"] if en["store"] == "Nintendo"), None)
     if nin:
         lead.append(f"{mill(nin['units'])} vendidas en {nin['list'].replace('Más vendidos de ', '').replace(' (acumulado)', '')}")
-    title = f"{name}: jugadores, ventas y ranking en {', '.join(stores)} | GamePulse"
+    what = (["jugadores"] if s and s.get("current") else []) + (["ventas"] if nin else []) + ["ranking"]
+    title = f"{name}: {', '.join(what[:-1]) + ' y ' + what[-1] if len(what) > 1 else what[0]} en {', '.join(stores)} | GamePulse"
     desc = (f"{name} en datos oficiales: " + ("; ".join(lead) + "; " if lead else "") +
             f"su posición en los rankings de {', '.join(stores)}, con fuente y fecha.")[:300]
     ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "VideoGame", "name": name, "url": url,
+        {"@type": "WebPage", "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": "es",
+         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
+         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base},
+         "about": {"@id": f"{url}#game"}, "breadcrumb": {"@id": f"{url}#crumbs"}},
+        {"@type": "VideoGame", "@id": f"{url}#game", "name": name, "url": url,
          "gamePlatform": platforms_of(it),
          **({"sameAs": [f"https://store.steampowered.com/app/{it['appid']}/"]} if it["appid"] else {})},
-        {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "BreadcrumbList", "@id": f"{url}#crumbs", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "GamePulse", "item": base},
             {"@type": "ListItem", "position": 2, "name": "Juegos", "item": f"{base}juegos/"},
             {"@type": "ListItem", "position": 3, "name": name, "item": url}]},
     ]}
     extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    if not indexable(it):
+        extra += '  <meta name="robots" content="noindex, follow">\n'
     if it["series"]:
         extra += f'  <script src="{rel}vendor/echarts-5.5.1.min.js" defer></script>\n'
     out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra)]
@@ -317,8 +345,8 @@ def game_page(it, base, updated, related):
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <a href="{rel}juegos/">Juegos</a> › <span>{e(name)}</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>{e(name)}</h1>\n')
     who = stores[0] if len(stores) == 1 else ", ".join(stores[:-1]) + " y " + stores[-1]
-    verb = "publica" if len(stores) == 1 else "publican"
-    out.append(f'      <p class="lede">Lo que {verb} {e(who)} sobre este juego. Actualizado el {updated}.</p>\n')
+    out.append(f'      <p class="lede">{e(answer(it))} Datos oficiales de {e(who)}, actualizados el '
+               f'<time datetime="{updated_iso}">{updated}</time>.</p>\n')
     links = store_links(it)
     if links:
         out.append(f'      <p class="game-links">{" · ".join(links)}</p>\n')
@@ -363,21 +391,43 @@ def game_page(it, base, updated, related):
     return "".join(out)
 
 
-def index_page(games, base, updated):
+def index_page(games, base, updated, updated_iso):
     rel = "../"
     title = "Todos los juegos: jugadores, ventas y rankings | GamePulse"
     desc = "Índice de juegos con sus datos oficiales en Steam, Xbox, PlayStation Store y Nintendo: jugadores, unidades vendidas y posiciones en cada tienda."
-    out = [HEAD.format(title=e(title), desc=e(desc), url=f"{base}juegos/", base=base, rel=rel, extra_head="")]
+    url = f"{base}juegos/"
+    ordered = sorted(games, key=lambda x: norm(x["name"]))
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "CollectionPage", "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": "es",
+         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
+         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base},
+         "breadcrumb": {"@id": f"{url}#crumbs"}, "mainEntity": {"@id": f"{url}#list"}},
+        {"@type": "ItemList", "@id": f"{url}#list", "numberOfItems": len(ordered), "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": it["name"], "url": f"{base}juego/{it['slug']}/"} for i, it in enumerate(ordered)]},
+        {"@type": "BreadcrumbList", "@id": f"{url}#crumbs", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "GamePulse", "item": base},
+            {"@type": "ListItem", "position": 2, "name": "Juegos", "item": url}]},
+    ]}
+    extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra)]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <span>Juegos</span></nav>\n')
-    out.append(f'    <section class="game-hero">\n      <h1>Juegos</h1>\n      <p class="lede">{len(games)} juegos que aparecen hoy en alguna lista oficial de Steam, Xbox, PlayStation Store o Nintendo. Actualizado el {updated}.</p>\n')
+    out.append(f'    <section class="game-hero">\n      <h1>Juegos</h1>\n      <p class="lede">{len(games)} juegos aparecen hoy en alguna lista oficial de Steam, Xbox, PlayStation Store o Nintendo. Actualizado el <time datetime="{updated_iso}">{updated}</time>.</p>\n')
     out.append('      <input class="search" id="gameSearch" type="search" placeholder="Buscar un juego" aria-label="Buscar un juego">\n    </section>\n')
-    out.append('    <section class="card">\n      <ul class="game-index" id="gameIndex">\n')
-    for it in sorted(games, key=lambda x: norm(x["name"])):
+    out.append('    <section class="card">\n      <header class="card-head"><div><h2>De la A a la Z</h2>'
+               '<p class="sub">Los puntos de color indican en qué tiendas aparece cada juego.</p></div></header>\n'
+               '      <ul class="game-index" id="gameIndex">\n')
+    for it in ordered:
         stores = sorted({en["store"] for en in it["entries"]}, key=["Steam", "Xbox", "PlayStation", "Nintendo"].index)
         dots = "".join(f'<i class="sdot" data-brand="{BRAND[st]}" title="{st}"></i>' for st in stores)
         out.append(f'        <li data-n="{e(norm(it["name"]))}"><a href="{rel}juego/{it["slug"]}/">{e(it["name"])}</a><span class="sdots" aria-label="{e(", ".join(stores))}">{dots}</span></li>\n')
-    out.append("      </ul>\n    </section>\n  </main>\n")
+    out.append("      </ul>\n"
+               '      <p class="index-note">Fuentes: <a href="https://store.steampowered.com/charts/" target="_blank" rel="noopener">Steam Charts</a>, '
+               '<a href="https://www.xbox.com/en-US/games/browse" target="_blank" rel="noopener">tienda de Xbox</a>, '
+               '<a href="https://blog.playstation.com/" target="_blank" rel="noopener">PlayStation Blog</a> (más descargados del mes) y '
+               '<a href="https://www.nintendo.co.jp/ir/en/finance/software/index.html" target="_blank" rel="noopener">Nintendo IR</a>. '
+               f'Detalle de cada fuente en <a href="{rel}#fuentes">Fuentes</a>.</p>\n'
+               "    </section>\n  </main>\n")
     out.append(FOOT.format(rel=rel))
     return "".join(out)
 
@@ -386,19 +436,21 @@ def write_game_pages(web, base, load):
     steam, stores, xbox = load("steam.json"), load("stores.json"), load("xbox.json")
     plat, nin = load("platforms.json"), load("nintendo.json")
     games = collect_games(steam, stores, xbox, plat, nin)
-    updated = fdate(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    updated_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    updated = fdate(updated_iso)
     top = sorted(games.values(), key=lambda x: -x["score"])
 
     out_dir = web / "juego"
     if out_dir.exists():
         shutil.rmtree(out_dir)  # los juegos que salieron de todas las listas dejan de tener página
     for it in games.values():
-        related = [r for r in top if r is not it][:8]
+        mine = {en["store"] for en in it["entries"]}
+        related = [r for r in top if r is not it and mine & {en["store"] for en in r["entries"]}][:8]
         d = out_dir / it["slug"]
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(game_page(it, base, updated, related), encoding="utf-8")
+        (d / "index.html").write_text(game_page(it, base, updated, related, updated_iso), encoding="utf-8")
     (web / "juegos").mkdir(exist_ok=True)
-    (web / "juegos" / "index.html").write_text(index_page(list(games.values()), base, updated), encoding="utf-8")
+    (web / "juegos" / "index.html").write_text(index_page(list(games.values()), base, updated, updated_iso), encoding="utf-8")
     (web / "data" / "games.json").write_text(
         json.dumps({k: v["slug"] for k, v in games.items()}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return [f"juego/{it['slug']}/" for it in top]
+    return [f"juego/{it['slug']}/" for it in top if indexable(it)]  # el sitemap solo lleva las indexables

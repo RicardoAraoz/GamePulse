@@ -88,6 +88,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: collector
+      - name: Avisar a Bing por IndexNow
+        continue-on-error: true
+        run: python3 collector/indexnow.py "${{ steps.deployment.outputs.page_url }}" ${{ github.event_name == 'schedule' && '--daily' || '' }}
 
   # Si alguna fuente falló, este paso queda en rojo y GitHub te avisa por correo.
   # La página se publica igual, con el último dato bueno y el aviso de «datos atrasados».

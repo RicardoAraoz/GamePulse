@@ -11,6 +11,8 @@ funciona sin internet.
 |---|---|
 | `collector/collect.py` | Recolector: consulta Steam, Xbox y Epic, guarda en SQLite y exporta JSON |
 | `collector/site_static.py` | Escribe el bloque «Datos clave» en texto dentro de `index.html`, la fecha del JSON-LD, `robots.txt` y `sitemap.xml` |
+| `collector/games.py` | Páginas por juego (`web/juego/<slug>/`) e índice `web/juegos/`; las que tienen poco dato llevan `noindex` y no entran al sitemap |
+| `collector/indexnow.py` | Avisa a Bing por IndexNow de las páginas del sitemap (en cada push y una vez al día); la clave es `web/<clave>.txt` |
 | `site.json` | URL pública del sitio (para canonical, Open Graph y sitemap). En GitHub Actions se toma sola |
 | `.github/workflows/publicar.yml` | Recolecta y publica en GitHub Pages |
 | `data/telemetria.db` | Base de datos SQLite con el historial (se crea sola) |

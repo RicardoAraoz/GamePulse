@@ -83,58 +83,116 @@ def e(s):
     return html.escape(str(s))
 
 
-def summary_html(now):
+def qa_pairs():
+    """Preguntas que la gente hace a buscadores y asistentes, respondidas con el dato oficial más reciente.
+    Cada respuesta se entiende sola (nombra el sujeto, la cifra, la fecha y la fuente)."""
     steam, plat, stores, nin = load("steam.json"), load("platforms.json"), load("stores.json"), load("nintendo.json")
-    items = []
+    qa = []
     if steam:
         on = steam.get("online") or {}
         games = sorted([g for g in steam["games"] if g.get("current")], key=lambda g: -g["current"])[:5]
         when = datetime.fromtimestamp(steam["generated_at"], timezone.utc).strftime("%Y-%m-%d")
         if on.get("current"):
-            items.append(f"<li><b>Steam:</b> {mill(on['current'] / 1e6)} de usuarios conectados al {fdate(when)} "
-                         f"(pico de {mill(on['peak_72h'] / 1e6)} en las últimas 72 horas). Fuente: Steam.</li>")
+            qa.append(("¿Cuántas personas están conectadas a Steam ahora?",
+                       f"Steam tenía {mill(on['current'] / 1e6)} de usuarios conectados el {fdate(when)}, con un pico de "
+                       f"{mill(on['peak_72h'] / 1e6)} en las 72 horas anteriores. Fuente: Steam (store.steampowered.com/charts)."))
         if games:
-            top = ", ".join(f"{e(g['name'])} ({g['current']:,} jugadores)" for g in games)
-            items.append(f"<li><b>Juegos más jugados en Steam ahora:</b> {top}. Fuente: Steam Web API.</li>")
+            g0 = games[0]
+            rest = ", ".join(f"{g['name']} ({g['current']:,})" for g in games[1:])
+            qa.append(("¿Cuál es el juego más jugado en Steam ahora?",
+                       f"El juego más jugado en Steam el {fdate(when)} era {g0['name']}, con {g0['current']:,} jugadores conectados. "
+                       f"Le seguían {rest}. Fuente: Steam Web API (GetNumberOfCurrentPlayers)."))
     if stores and stores.get("steam_top_sellers"):
-        top = ", ".join(e(i["name"]) for i in stores["steam_top_sellers"]["items"][:5])
-        items.append(f"<li><b>Más vendidos de la semana en Steam (EE.UU.):</b> {top}. Fuente: Steam Top Sellers.</li>")
+        t = stores["steam_top_sellers"]
+        top = ", ".join(i["name"] for i in t["items"][:5])
+        qa.append(("¿Cuáles son los juegos más vendidos en Steam esta semana?",
+                   f"Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: {top}. "
+                   "Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers."))
     if stores and stores.get("steam_wishlist"):
-        top = ", ".join(e(i["name"]) for i in stores["steam_wishlist"]["items"][:5])
-        items.append(f"<li><b>Más deseados en Steam:</b> {top}. Fuente: Steam Top Wishlisted.</li>")
+        top = ", ".join(i["name"] for i in stores["steam_wishlist"]["items"][:5])
+        qa.append(("¿Cuáles son los juegos más deseados en Steam?",
+                   f"Los juegos con más listas de deseos en Steam son: {top}. Fuente: Steam Top Wishlisted."))
     if plat:
         hw = {h["id"]: h for h in plat["hardware"]}
-        parts = []
-        for k in ("switch", "ps5", "switch2"):
-            if k in hw:
-                h = hw[k]
-                val = f"más de {mill(h['units'], 0)}" if h.get("approx") else mill(h["units"], 2)
-                parts.append(f"{e(h['name'])}: {val} (al {fdate(h['as_of'])})")
-        items.append(f"<li><b>Consolas vendidas:</b> {'; '.join(parts)}. Fuentes: Nintendo IR y Sony Interactive.</li>")
+        if "ps5" in hw:
+            h = hw["ps5"]
+            val = f"más de {mill(h['units'], 0)}" if h.get("approx") else mill(h["units"], 2)
+            qa.append(("¿Cuántas PS5 se han vendido?",
+                       f"Sony reporta {val} de consolas PlayStation 5 vendidas en el mundo al {fdate(h['as_of'])}. Fuente: Sony Interactive Entertainment."))
+        if "switch" in hw:
+            h = hw["switch"]
+            extra = ""
+            if "switch2" in hw:
+                h2 = hw["switch2"]
+                extra = f" Nintendo Switch 2 suma {mill(h2['units'], 2)} a la misma fecha."
+            qa.append(("¿Cuántas Nintendo Switch se han vendido?",
+                       f"Nintendo reporta {mill(h['units'], 2)} de consolas Nintendo Switch vendidas al {fdate(h['as_of'])}.{extra} "
+                       "Fuente: Nintendo IR."))
         if "xsx" in hw:
-            items.append(f"<li><b>Xbox Series X|S:</b> Microsoft no publica ventas; los analistas estiman unos "
-                         f"{mill(hw['xsx']['units'], 0)} (John Welfare y VGChartz, 2026).</li>")
+            qa.append(("¿Cuántas Xbox Series X|S se han vendido?",
+                       f"Microsoft no publica ventas de Xbox Series X|S. Los analistas estiman unos {mill(hw['xsx']['units'], 0)} "
+                       "(John Welfare y VGChartz, 2026); es una estimación, no un dato oficial."))
         psn = next((u for u in plat.get("users", []) if u["id"] == "psn"), None)
         if psn:
-            items.append(f"<li><b>PlayStation:</b> {mill(psn['value'], 0)} de usuarios activos al mes "
-                         f"({fdate(psn['as_of'])}). Fuente: Sony.</li>")
+            qa.append(("¿Cuántos usuarios activos tiene PlayStation?",
+                       f"PlayStation tuvo {mill(psn['value'], 0)} de usuarios activos al mes en {fdate(psn['as_of'])}, "
+                       "contando cuentas de PS4 y PS5. Fuente: Sony."))
         gp = ((plat.get("xbox") or {}).get("estimates") or {}).get("game_pass") or []
         if gp:
-            items.append("<li><b>Suscriptores de Game Pass:</b> " + "; ".join(
-                f"{mill(g['value'], 0)} oficiales en {fdate(g['as_of'][:7])}" if g["kind"] == "official"
-                else f"unos {mill(g['value'], 0)} en {fdate(g['as_of'][:7])} según {e(g['who'].split(' (')[0])}, sin confirmar por Microsoft"
-                for g in gp) + ".</li>")
+            qa.append(("¿Cuántos suscriptores tiene Xbox Game Pass?", "; ".join(
+                f"{mill(g['value'], 0)} según Microsoft en {fdate(g['as_of'][:7])}" if g["kind"] == "official"
+                else f"unos {mill(g['value'], 0)} en {fdate(g['as_of'][:7])} según {g['who'].split(' (')[0]}, sin confirmar por Microsoft"
+                for g in gp).capitalize() + ". Es la última cifra pública de Game Pass."))
     if nin:
         sw2 = next((p for p in nin["platforms"] if p["id"] == "switch2"), None)
         if sw2 and sw2["titles"]:
             t = sw2["titles"][0]
-            items.append(f"<li><b>Juego más vendido de Switch 2:</b> {e(t['name'])}, {mill(t['units'], 2)} "
-                         f"(al {fdate(sw2['as_of'])}). Fuente: Nintendo IR.</li>")
+            qa.append(("¿Cuál es el juego más vendido de Nintendo Switch 2?",
+                       f"{t['name']} es el juego más vendido de Nintendo Switch 2, con {mill(t['units'], 2)} de unidades "
+                       f"al {fdate(sw2['as_of'])}. Fuente: Nintendo IR."))
     if stores and stores.get("epic_free") and stores["epic_free"]["current"]:
+        names = " y ".join(g["name"] for g in stores["epic_free"]["current"])
         g = stores["epic_free"]["current"][0]
-        items.append(f"<li><b>Gratis en Epic Games Store:</b> {e(g['name'])}, hasta el {fdate(g['end'][:10])}.</li>")
-    return (f'<p class="sub">Actualizado el {fdate(now)}. Resumen en texto de las gráficas de esta página.</p>\n'
-            f'      <ul class="facts">\n        ' + "\n        ".join(items) + "\n      </ul>")
+        qa.append(("¿Qué juego está gratis en Epic Games Store esta semana?",
+                   f"{names} se puede obtener gratis en Epic Games Store hasta el {fdate(g['end'][:10])}. Fuente: Epic Games Store."))
+    return qa
+
+
+def summary_html(now, qa):
+    items = "\n".join(f'      <div class="qa"><h3>{e(q)}</h3><p>{e(a)}</p></div>' for q, a in qa)
+    return (f'<p class="sub">Actualizado el <time datetime="{now}">{fdate(now)}</time>. '
+            'Las respuestas en texto de las gráficas de esta página, con su fuente.</p>\n' + items)
+
+
+def home_ld(url, now, qa):
+    org = {"@type": "Organization", "@id": f"{url}#org", "name": "GamePulse", "url": url,
+           "logo": {"@type": "ImageObject", "url": f"{url}apple-touch-icon.png", "width": 180, "height": 180},
+           "description": "GamePulse compara Steam, PlayStation, Xbox, Nintendo y Epic con los datos que publica cada plataforma, con fuente y fecha.",
+           "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]}
+    files = ["steam", "platforms", "stores", "xbox", "nintendo"]
+    graph = [
+        org,
+        {"@type": "WebSite", "@id": f"{url}#site", "url": url, "name": "GamePulse", "inLanguage": "es",
+         "publisher": {"@id": f"{url}#org"}},
+        {"@type": "WebPage", "@id": f"{url}#page", "url": url, "inLanguage": "es",
+         "name": "GamePulse · Juegos más jugados y consolas vendidas",
+         "isPartOf": {"@id": f"{url}#site"}, "about": {"@id": f"{url}#dataset"},
+         "dateModified": now, "image": f"{url}og.png"},
+        {"@type": "Dataset", "@id": f"{url}#dataset", "url": url,
+         "name": "Jugadores, ventas y rankings de videojuegos por plataforma",
+         "description": "Jugadores conectados a Steam, juegos más jugados, más vendidos y más deseados en Steam y Xbox, juegos gratis de Epic, "
+                        "consolas vendidas de Nintendo y PlayStation, usuarios activos de PlayStation e ingresos de Xbox. Cada cifra viene de la "
+                        "fuente oficial que se indica; los estimados de Xbox están marcados como tales.",
+         "inLanguage": "es", "isAccessibleForFree": True, "dateModified": now,
+         "creator": {"@id": f"{url}#org"},
+         "keywords": ["videojuegos", "Steam", "PlayStation", "Xbox", "Nintendo Switch", "Epic Games", "juegos más jugados", "consolas más vendidas"],
+         "variableMeasured": ["Usuarios conectados a Steam", "Jugadores por juego", "Consolas vendidas", "Usuarios activos al mes", "Ingresos de Xbox"],
+         "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{url}data/{f}.json"} for f in files]},
+    ]
+    if qa:
+        graph.append({"@type": "FAQPage", "@id": f"{url}#faq", "isPartOf": {"@id": f"{url}#page"},
+                      "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]})
+    return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
 
 
 def write_static():
@@ -142,12 +200,13 @@ def write_static():
     url = site_url()
     index = WEB / "index.html"
     page = index.read_text(encoding="utf-8")
+    qa = qa_pairs()
     page = re.sub(r"(<!-- RESUMEN:INICIO -->).*?(<!-- RESUMEN:FIN -->)",
-                  lambda m: f"{m.group(1)}\n      {summary_html(now)}\n      {m.group(2)}", page, flags=re.S)
+                  lambda m: f"{m.group(1)}\n      {summary_html(now, qa)}\n      {m.group(2)}", page, flags=re.S)
+    page = re.sub(r'(<script type="application/ld\+json">).*?(</script>)',
+                  lambda m: f"{m.group(1)}\n{home_ld(url, now, qa)}\n  {m.group(2)}", page, count=1, flags=re.S)
     page = re.sub(r'(<(?:link|meta) data-site [^>]*?(?:href|content)=")[^"]*', lambda m: m.group(1) + url, page)
     page = re.sub(r'(<meta data-site-img [^>]*?content=")[^"]*', lambda m: m.group(1) + url + "og.png", page)
-    page = re.sub(r'"dateModified": "[^"]*"', f'"dateModified": "{now}"', page)
-    page = re.sub(r'("url": ")[^"]*(", "@id": "site")', lambda m: m.group(1) + url + m.group(2), page)
     page = verification_tags(page)
     index.write_text(page, encoding="utf-8")
 
