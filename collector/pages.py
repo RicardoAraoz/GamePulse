@@ -51,6 +51,27 @@ def mill(v, dec=2):
     return f"{txt} millones"
 
 
+def cut(txt, n=160):
+    """Descripción para buscadores: hasta n caracteres, sin cortar palabras."""
+    if len(txt) <= n:
+        return txt
+    return txt[: txt.rfind(" ", 0, n - 1)].rstrip(",;:") + "…"
+
+
+SOURCES = [("Steam Charts", "https://store.steampowered.com/charts/"),
+           ("Steam Web API", "https://partner.steamgames.com/doc/webapi/ISteamUserStats"),
+           ("Tienda de Xbox", "https://www.xbox.com/en-US/games/browse"),
+           ("Epic Games Store", "https://store.epicgames.com/en-US/free-games"),
+           ("Nintendo IR", "https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html"),
+           ("Sony Interactive", "https://sonyinteractive.com/en/our-company/business-data-sales/"),
+           ("PlayStation Blog", "https://blog.playstation.com/"),
+           ("Microsoft (resultados en SEC EDGAR)", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019")]
+
+
+def src_links(names):
+    return ", ".join(f'<a href="{u}" target="_blank" rel="noopener">{e(n)}</a>' for n, u in SOURCES if n in names)
+
+
 def dshort(d):
     return fdate(d.isoformat())
 
@@ -144,7 +165,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     url = f"{base}semana/{code}/"
     mon = date.fromisoformat(w["monday"])
     sun = mon + timedelta(days=6)
-    title = f"Semana del {drange(mon, sun)}: lo más jugado y vendido | GamePulse"
+    title = f"Semana {int(code.split('-w')[1])} de {code[:4]}: lo más jugado y vendido | GamePulse"
     lede = week_lede(w)
     since = datetime.fromtimestamp(w["first"], UTC).date()
     ld = ld_page("Article", url, base, title, lede, updated_iso,
@@ -152,7 +173,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
                  headline=f"Semana del {drange(mon, sun)} en los videojuegos",
                  datePublished=(sun if closed else since).isoformat(),
                  author={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base}, image=img or f"{base}og.png")
-    o = [head(title, lede[:300], url, base, rel, ld, img)]
+    o = [head(title, cut(lede), url, base, rel, ld, img)]
     o.append('  <main class="wrap game">\n')
     o.append(crumbs(rel, ("Resumen semanal", "semana/"), (f"Semana del {dshort(mon)}", None)))
     badge = "" if closed else ' <span class="badge">En curso · se actualiza cada hora</span>'
@@ -225,6 +246,8 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     nav.append(f'<a href="{rel}semana/">Todas las semanas</a>')
     if next_code:
         nav.append(f'<a href="{rel}semana/{next_code}/">Semana siguiente ›</a>')
+    o.append(f'    <p class="index-note">Fuentes: {src_links(["Steam Charts", "Steam Web API", "Tienda de Xbox", "Epic Games Store"])}. '
+             'Los picos y promedios son cuentas de GamePulse con sus capturas de cada hora.</p>\n')
     o.append(f'    <p class="game-links">{" · ".join(nav)}</p>\n  </main>\n')
     o.append(FOOT.format(rel=rel))
     return "".join(o)
@@ -321,7 +344,7 @@ def compare_page(a, b, plat, base, updated_iso, img):
     rel = "../../"
     slug = f"{SLUG[a['id']]}-vs-{SLUG[b['id']]}"
     url = f"{base}comparar/{slug}/"
-    title = f"{a['name']} vs {b['name']}: cuántas consolas ha vendido cada una | GamePulse"
+    title = f"{a['name']} vs {b['name']}: consolas vendidas | GamePulse"
     rows = []
     for h in (a, b):
         launch, asof = date.fromisoformat(h["launch"]), date.fromisoformat(h["as_of"])
@@ -335,7 +358,7 @@ def compare_page(a, b, plat, base, updated_iso, img):
         lead += (f" Como salieron en fechas distintas ({ha['name']} en {fdate(ha['launch'][:7])} y {hb['name']} en {fdate(hb['launch'][:7])}), "
                  f"lo justo es comparar el ritmo: {ha['name']} promedia {ra:.2f} millones al mes desde su lanzamiento y "
                  f"{hb['name']} {rb:.2f} millones; va más rápido {faster['name']}.")
-    desc = lead[:300]
+    desc = cut(lead)
     ld = ld_page("WebPage", url, base, title, desc, updated_iso,
                  [("GamePulse", base), ("Comparar", f"{base}comparar/"), (f"{a['name']} vs {b['name']}", url)])
     o = [head(title, desc, url, base, rel, ld, img)]
@@ -425,8 +448,7 @@ def write_about(web, base, updated_iso):
     rel = "../"
     url = f"{base}acerca/"
     title = "Acerca de GamePulse y cómo obtenemos los datos | GamePulse"
-    desc = ("GamePulse es un proyecto independiente que reúne los datos oficiales de Steam, PlayStation, Xbox, Nintendo y Epic. "
-            "Así se recolectan, cada cuánto se actualizan y qué limitaciones tienen.")
+    desc = "Quién hace GamePulse, de dónde salen sus datos de Steam, PlayStation, Xbox, Nintendo y Epic, y cada cuánto se actualizan."
     ld = ld_page("AboutPage", url, base, title, desc, updated_iso, [("GamePulse", base), ("Acerca de", url)],
                  about={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base,
                         "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]})
@@ -462,6 +484,10 @@ def write_about(web, base, updated_iso):
         o.append(f"      <div class=\"qa\"><h3>{e(qq)}</h3><p>{e(a)}</p></div>\n")
     o.append(f'      <footer class="card-foot"><span>Código y datos: <a href="https://github.com/RicardoAraoz/GamePulse" target="_blank" rel="noopener">GitHub</a> · '
              f'Fuentes detalladas: <a href="{rel}#fuentes">Fuentes</a>. Actualizado el <time datetime="{updated_iso}">{fdate(updated_iso)}</time>.</span></footer>\n')
+    o.append('    </section>\n    <section class="card">\n      <header class="card-head"><div><h2>Fuentes oficiales</h2>'
+             '<p class="sub">Cada cifra del sitio sale de una de estas fuentes.</p></div></header>\n      <ul class="related">\n'
+             + "".join(f'        <li><a href="{u}" target="_blank" rel="noopener">{e(n)}</a></li>\n' for n, u in SOURCES)
+             + "      </ul>\n")
     o.append("    </section>\n  </main>\n" + FOOT.format(rel=rel))
     write(web, "acerca", "".join(o))
     return ["acerca/"]
