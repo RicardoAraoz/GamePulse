@@ -10,6 +10,7 @@ La URL pública sale de la variable de entorno SITE_URL o de site.json en la ra�
 del proyecto ({"url": "https://usuario.github.io/repo/"}).
 """
 import html
+import urllib.parse
 import json
 import os
 import re
@@ -65,6 +66,34 @@ def write_headers():
         "\n"
         "/data/*\n"
         "  Cache-Control: public, max-age=300\n", encoding="utf-8")
+
+
+def write_404(base):
+    """web/404.html: página de «no existe» con estado 404 (sin ella, Cloudflare Pages responde con la portada)."""
+    m = re.search(r'<meta http-equiv="Content-Security-Policy" content="[^"]+">', (WEB / "index.html").read_text(encoding="utf-8"))
+    csp = m.group(0) if m else ""
+    base = urllib.parse.urlparse(base).path or "/"  # rutas desde la raíz: mismo origen, funciona con la CSP
+    (WEB / "404.html").write_text(f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {csp}
+  <meta name="robots" content="noindex">
+  <title>Página no encontrada · GamePulse</title>
+  <link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{base}styles.css">
+</head>
+<body>
+  <main class="wrap" style="padding:96px 0;text-align:center">
+    <h1>Esta página no existe</h1>
+    <p class="lede">Puede que el enlace esté mal escrito o que la página se haya movido.</p>
+    <p><a href="{base}">Ir a la portada de GamePulse</a> · <a href="{base}juegos/">Ver todos los juegos</a></p>
+    <p class="fine" lang="en">This page doesn't exist. <a href="{base}en/">Go to the GamePulse homepage</a>.</p>
+  </main>
+</body>
+</html>
+""", encoding="utf-8")
 
 
 def site_config():
@@ -322,6 +351,7 @@ def write_static():
     tag = analytics_tag()
 
     write_headers()
+    write_404(url)
     (WEB / "robots.txt").write_text(
         "# Buscadores y asistentes de IA (visibilidad en respuestas)\n"
         "User-agent: Googlebot\nUser-agent: Bingbot\nUser-agent: OAI-SearchBot\nUser-agent: ChatGPT-User\n"
