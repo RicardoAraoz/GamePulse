@@ -54,7 +54,7 @@ WISHLIST_URL = ("https://store.steampowered.com/search/results/?query&start=0&co
 EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
                  "?locale=en-US&country=US&allowCountries=US")
 STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
-USER_AGENT ="TelemetriaVideojuegos/0.1 (recolector personal)"
+USER_AGENT = "GamePulse/0.2 (recolector personal)"
 
 SERIES_TOP_N = 30  # juegos con serie temporal en el JSON
 

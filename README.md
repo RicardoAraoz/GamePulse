@@ -1,4 +1,4 @@
-# Telemetría de Videojuegos
+# GamePulse
 
 Página que pone lado a lado Steam, PlayStation, Nintendo, Xbox y Epic: consolas
 vendidas, usuarios, lo más popular, más vendido y más deseado de cada tienda, y jugadores de Steam en vivo. Sin dependencias: Python 3 (solo biblioteca estándar) y

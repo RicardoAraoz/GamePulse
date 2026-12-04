@@ -1,4 +1,4 @@
-/* Telemetría de Videojuegos — gráficas con ECharts.
+/* GamePulse — gráficas con ECharts.
    Lee data/steam.json (lo genera collector/collect.py) y data/nintendo.json. */
 (() => {
   "use strict";
@@ -41,6 +41,9 @@
       grid: v("--grid"), axis: v("--axis"), border: v("--hairline"), font: v("--font"),
       series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
       pos: v("--div-pos"), neg: v("--div-neg"), good: v("--good-text"), bad: v("--bad-text"),
+      brand: { Nintendo: v("--brand-nintendo"), Sony: v("--brand-sony"), Microsoft: v("--brand-xbox"),
+        nintendo: v("--brand-nintendo"), sony: v("--brand-sony"), xbox: v("--brand-xbox"), steam: v("--brand-steam") },
+      nin: { "3ds": v("--nin-1"), wiiu: v("--nin-2"), switch: v("--nin-3"), switch2: v("--nin-4") },
     };
   }
 
@@ -108,8 +111,9 @@
   function renderKpis() {
     const box = $("#kpis");
     const s = state.steam, pl = state.plat;
+    const BR = { Steam: "steam", PlayStation: "playstation", Nintendo: "nintendo", Xbox: "xbox" };
     const tile = (platform, value, metric, note, empty) =>
-      `<div class="kpi${empty ? " kpi-empty" : ""}"><div class="kpi-platform">${platform}</div>` +
+      `<div class="kpi${empty ? " kpi-empty" : ""}" data-brand="${BR[platform] || ""}"><div class="kpi-platform">${platform}</div>` +
       `<div class="kpi-value">${value}</div><div class="kpi-metric">${metric}</div><div class="kpi-note">${note}</div></div>`;
     const on = s && s.online && s.online.current ? s.online : null;
     const steam = on
@@ -133,8 +137,7 @@
   }
 
   // ---------- A. Consolas vendidas ----------
-  const COMPANY_SLOT = { Nintendo: 1, Sony: 6, Microsoft: 5 }; // naranja, violeta, verde
-  function hwRows() {
+    function hwRows() {
     return state.plat.hardware.filter((h) => state.hwScope === "all" || h.current).sort((a, b) => b.units - a.units);
   }
   const hwLabel = (h) => h.label || `${N2.format(h.units)} M`;
@@ -157,7 +160,7 @@
       tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
         const h = rows[p.dataIndex];
         return `<div style="font-weight:700;margin-bottom:4px">${esc(h.name)}</div>` +
-          tipRow(c.series[COMPANY_SLOT[h.company]], h.company, hwLabel(h)) +
+          tipRow(c.brand[h.company], h.company, hwLabel(h)) +
           tipRow(null, "Dato al", dLong(h.as_of)) +
           (h.current ? "" : `<div style="color:${c.ink2};margin-top:4px">Ya no se fabrica.</div>`) +
           (h.estimate ? `<div style="margin-top:6px;font-weight:700">Estimado, no oficial</div>` +
@@ -167,9 +170,9 @@
       yAxis: catAxis(c, rows.map((h) => h.name), narrow() ? 120 : 170),
       series: companies.map((co) => ({
         type: "bar", name: co, stack: "hw", barWidth: "58%",
-        itemStyle: { color: c.series[COMPANY_SLOT[co]], borderRadius: [0, 4, 4, 0] },
+        itemStyle: { color: c.brand[co], borderRadius: [0, 4, 4, 0] },
         data: rows.map((h) => (h.company !== co ? null : h.estimate
-          ? { value: h.units, itemStyle: { color: c.series[COMPANY_SLOT[co]], opacity: 0.4, borderColor: c.series[COMPANY_SLOT[co]], borderWidth: 1.5, borderType: "dashed" }, label: { opacity: 1 } }
+          ? { value: h.units, itemStyle: { color: c.brand[co], opacity: 0.4, borderColor: c.brand[co], borderWidth: 1.5, borderType: "dashed" }, label: { opacity: 1 } }
           : h.units)),
         label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12,
           formatter: (p) => (p.value == null ? "" : hwLabel(rows[p.dataIndex])) },
@@ -193,13 +196,13 @@
       tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
         const r = rows[p.dataIndex];
         const months = ["abr–jun", "jul–sep", "oct–dic", "ene–mar"][r.q - 1];
-        return `<div style="font-weight:700;margin-bottom:4px">Año fiscal ${r.fy.slice(2)} · T${r.q} (${months})</div>` + tipRow(c.series[6], "PS5 enviadas", `${NC1.format(r.v)} M`);
+        return `<div style="font-weight:700;margin-bottom:4px">Año fiscal ${r.fy.slice(2)} · T${r.q} (${months})</div>` + tipRow(c.brand.sony, "PS5 enviadas", `${NC1.format(r.v)} M`);
       } },
       xAxis: { type: "category", data: rows.map((r) => (r.q === 1 || (r.fy === "FY2020" && r.q === 3) ? (narrow() ? `'${r.fy.slice(4)}` : r.fy.replace("FY", "AF ")) : "")),
         axisTick: { show: false }, axisLine: { lineStyle: { color: c.axis } },
         axisLabel: { color: c.ink3, fontFamily: c.font, fontSize: 11.5, interval: 0 } },
       yAxis: valAxis(c, (v) => `${v} M`),
-      series: [{ type: "bar", barWidth: "64%", data: rows.map((r) => ({ value: r.v, itemStyle: { color: c.series[6], borderRadius: [4, 4, 0, 0], opacity: r.q === 3 ? 1 : 0.55 } })),
+      series: [{ type: "bar", barWidth: "64%", data: rows.map((r) => ({ value: r.v, itemStyle: { color: c.brand.sony, borderRadius: [4, 4, 0, 0], opacity: r.q === 3 ? 1 : 0.55 } })),
         label: { show: !narrow(), position: "top", color: c.ink2, fontFamily: c.font, fontSize: 11, formatter: (p) => (rows[p.dataIndex].q === 3 ? NC1.format(p.value) : "") } }],
     }, true);
   }
@@ -232,7 +235,7 @@
       tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
         const r = rows[p.dataIndex];
         return `<div style="font-weight:700;margin-bottom:4px">${quarterMonths(r.end)} <span style="color:${c.ink2};font-weight:400">(${r.quarter.replace("AF", "año fiscal ")})</span></div>` +
-          tipRow(r.pct >= 0 ? c.pos : c.neg, "Vs. año anterior", pctTxt(r.pct)) +
+          tipRow(r.pct >= 0 ? c.brand.xbox : c.neg, "Vs. año anterior", pctTxt(r.pct)) +
           (r.pct_cc != null ? tipRow(null, "A tipo de cambio constante", pctTxt(r.pct_cc)) : "") +
           (r.note ? `<div style="color:${c.ink2};margin-top:4px">${esc(r.note)}</div>` : "");
       } },
@@ -242,7 +245,7 @@
           formatter: (v) => (narrow() ? v.split(" ").reverse().join(" ").replace(/^20/, "'") : v.replace(" ", "\n")) } },
       yAxis: { ...valAxis(c, (v) => `${v}%`), min: (v) => Math.floor((v.min * 1.6) / 10) * 10 },
       series: [{ type: "bar", barWidth: "56%",
-        data: rows.map((r) => ({ value: r.pct, itemStyle: { color: r.pct >= 0 ? c.pos : c.neg, opacity: r.note ? 0.55 : 1,
+        data: rows.map((r) => ({ value: r.pct, itemStyle: { color: r.pct >= 0 ? c.brand.xbox : c.neg, opacity: r.note ? 0.55 : 1,
           borderRadius: r.pct >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] }, label: { position: r.pct >= 0 ? "top" : "bottom" } })),
         label: { show: !narrow(), color: c.ink2, fontFamily: c.font, fontSize: 11.5, formatter: (p) => pctTxt(p.value) },
         markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: c.axis, type: "solid", width: 1 }, data: [{ yAxis: 0 }] } }],
@@ -370,7 +373,7 @@
       .sort((a, b) => Object.keys(b.ranks).length - Object.keys(a.ranks).length);
     const hitKeys = new Set(multi.map((e) => norm(e.name)));
     $("#board").innerHTML = cols.map((c) => `
-      <div class="col${c.wide ? " wide" : ""}">
+      <div class="col${c.wide ? " wide" : ""}" data-brand="${{ steam: "steam", ps: "playstation", xbox: "xbox", switch2: "nintendo", switch: "nintendo" }[c.key] || ""}">
         <div class="col-head"><div class="col-platform">${esc(c.platform)}</div>
           <div class="col-metric">${esc(c.metric)}</div><div class="col-date">${esc(c.date)}</div></div>
         <ol>${c.items.map((it, i) => `<li class="${STORE_KEYS.includes(c.key) && hitKeys.has(norm(it.name)) ? "hit" : ""}">
@@ -399,12 +402,12 @@
       animationDuration: 500,
       grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
       tooltip: { ...baseTooltip(c), trigger: "axis", axisPointer: { type: "line", lineStyle: { color: c.axis, width: 1 } },
-        formatter: (ps) => `<div style="color:${c.ink2};margin-bottom:4px">${DT.format(new Date(ps[0].value[0]))}</div>` + tipRow(c.series[0], "Conectados", NF.format(ps[0].value[1])) },
+        formatter: (ps) => `<div style="color:${c.ink2};margin-bottom:4px">${DT.format(new Date(ps[0].value[0]))}</div>` + tipRow(c.brand.steam, "Conectados", NF.format(ps[0].value[1])) },
       xAxis: { type: "time", axisLabel: { color: c.ink3, fontFamily: c.font, fontSize: 11.5, hideOverlap: true },
         axisLine: { lineStyle: { color: c.axis } }, axisTick: { show: false }, splitLine: { show: false } },
       yAxis: { ...valAxis(c, (v) => `${NC1.format(v / 1e6)} M`), scale: true },
-      series: [{ type: "line", showSymbol: false, smooth: 0.2, lineStyle: { width: 2, color: c.series[0] }, itemStyle: { color: c.series[0], borderColor: c.surface, borderWidth: 2 },
-        areaStyle: { color: c.series[0], opacity: 0.08 },
+      series: [{ type: "line", showSymbol: false, smooth: 0.2, lineStyle: { width: 2, color: c.brand.steam }, itemStyle: { color: c.brand.steam, borderColor: c.surface, borderWidth: 2 },
+        areaStyle: { color: c.brand.steam, opacity: 0.08 },
         data: on.history.map(([t, v]) => [t * 1000, v]) }],
     }, true);
   }
@@ -433,8 +436,8 @@
           const d = g.last_week_rank ? g.last_week_rank - g.rank : null;
           return `<div style="font-weight:700;margin-bottom:4px">${esc(g.name)}</div>` +
             tipRow(null, "Puesto en Steam", `#${g.rank}`) +
-            tipRow(key === "current" ? c.series[0] : null, "Jugadores ahora", g.current != null ? NF.format(g.current) : "—") +
-            tipRow(key === "peak_today" ? c.series[0] : null, `Pico (corte ${corte()})`, NF.format(g.peak_today)) +
+            tipRow(key === "current" ? c.brand.steam : null, "Jugadores ahora", g.current != null ? NF.format(g.current) : "—") +
+            tipRow(key === "peak_today" ? c.brand.steam : null, `Pico (corte ${corte()})`, NF.format(g.peak_today)) +
             (d != null ? tipRow(null, "Vs. semana anterior", d === 0 ? "=" : d > 0 ? `▲ ${d}` : `▼ ${-d}`) : tipRow(null, "Vs. semana anterior", "Nuevo"));
         },
       },
@@ -442,8 +445,8 @@
       yAxis: catAxis(c, rows.map((g) => g.name), narrow() ? 120 : 200),
       series: [{
         type: "bar", data: rows.map((g) => g[key]), barWidth: "62%",
-        itemStyle: { color: c.series[0], borderRadius: [0, 4, 4, 0] },
-        emphasis: { itemStyle: { color: c.series[0], opacity: 0.85 } },
+        itemStyle: { color: c.brand.steam, borderRadius: [0, 4, 4, 0] },
+        emphasis: { itemStyle: { color: c.brand.steam, opacity: 0.85 } },
         label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12, formatter: (p) => NC.format(p.value) },
       }],
     }, true);
@@ -610,7 +613,7 @@
     const names = rows.map((r) => r.name);
     const series = (all ? plats.map((p, i) => i) : [rows[0].slot]).map((slot) => ({
       type: "bar", name: plats[slot].name, stack: "u", barWidth: "62%",
-      itemStyle: { color: c.series[slot], borderRadius: [0, 4, 4, 0] },
+      itemStyle: { color: c.nin[plats[slot].id], borderRadius: [0, 4, 4, 0] },
       data: rows.map((r) => (r.slot === slot ? r.units : null)),
       label: { show: true, position: "right", color: c.ink2, fontFamily: c.font, fontSize: 12, formatter: (p) => (p.value == null ? "" : `${N2.format(p.value)} M`) },
     }));
@@ -629,7 +632,7 @@
         formatter: (p) => {
           const r = rows[p.dataIndex];
           return `<div style="font-weight:700;margin-bottom:4px">${esc(r.name)}</div>` +
-            tipRow(c.series[r.slot], r.platform, `${N2.format(r.units)} M`) +
+            tipRow(c.nin[plats[r.slot].id], r.platform, `${N2.format(r.units)} M`) +
             (r.note ? `<div style="color:${c.ink2};max-width:260px;white-space:normal;margin-top:4px">${esc(r.note)}</div>` : "");
         },
       },

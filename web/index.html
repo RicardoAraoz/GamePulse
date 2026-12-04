@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Juegos más jugados y consolas vendidas: Steam, PS5, Xbox, Switch</title>
+  <title>GamePulse · Juegos más jugados y consolas vendidas</title>
   <meta name="description" content="Jugadores de Steam en vivo, juegos más vendidos y deseados, y consolas vendidas de PS5, Switch y Xbox. Datos oficiales con fuente y fecha.">
   <link data-site rel="canonical" href="https://ricardoaraoz.github.io/TelemetriaVideoJuegos/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_MX">
-  <meta property="og:site_name" content="Telemetría de Videojuegos">
-  <meta property="og:title" content="Juegos más jugados y consolas vendidas: Steam, PlayStation, Xbox y Nintendo">
+  <meta property="og:site_name" content="GamePulse">
+  <meta property="og:title" content="GamePulse · Juegos más jugados y consolas vendidas">
   <meta property="og:description" content="Jugadores de Steam en vivo, más vendidos, más deseados y consolas vendidas, con datos oficiales.">
   <meta data-site property="og:url" content="https://ricardoaraoz.github.io/TelemetriaVideoJuegos/">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Juegos más jugados y consolas vendidas">
+  <meta name="twitter:title" content="GamePulse · Juegos más jugados y consolas vendidas">
   <meta name="twitter:description" content="Steam, PlayStation, Xbox y Nintendo lado a lado, con datos oficiales.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
-      {"@type": "WebSite", "url": "https://ricardoaraoz.github.io/TelemetriaVideoJuegos/", "@id": "site", "name": "Telemetría de Videojuegos", "inLanguage": "es"},
+      {"@type": "WebSite", "url": "https://ricardoaraoz.github.io/TelemetriaVideoJuegos/", "@id": "site", "name": "GamePulse", "inLanguage": "es"},
       {"@type": "Dataset",
        "name": "Jugadores, ventas y rankings de videojuegos por plataforma",
        "description": "Jugadores conectados a Steam, juegos más jugados, más vendidos y más deseados en Steam y Xbox, juegos gratis de Epic, consolas vendidas de Nintendo y PlayStation, usuarios activos de PlayStation e ingresos de Xbox. Cada cifra viene de la fuente oficial que se indica; los estimados de Xbox están marcados como tales.",
@@ -49,7 +49,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 20 20"><path d="M2 14 L6 9 L9 12 L13 5 L18 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
-        Telemetría
+        GamePulse
       </a>
       <nav class="nav" aria-label="Secciones">
         <a href="#consolas">Consolas</a>
@@ -69,7 +69,7 @@
 
   <main id="top" class="wrap">
     <section class="hero">
-      <p class="eyebrow">Telemetría de videojuegos · datos oficiales</p>
+      <p class="eyebrow"><span class="pulse">GamePulse</span> · datos oficiales</p>
       <h1>Las plataformas de videojuegos, lado a lado</h1>
       <p class="lede">Steam, PlayStation, Nintendo y Xbox en una sola página: cuánta gente juega, cuántas consolas se han vendido y qué es lo más popular en cada tienda. Cada dato dice de dónde viene.</p>
       <div class="kpis" id="kpis" aria-live="polite">
@@ -206,12 +206,12 @@
         <span class="badge badge-real">Oficial · Steam y Xbox</span>
       </header>
       <div class="wish-cols">
-        <div class="col">
+        <div class="col" data-brand="steam">
           <div class="col-head"><div class="col-platform">Steam</div><div class="col-metric">Más deseados · EE.UU.</div><div class="col-date" id="wishSteamDate"></div></div>
           <ol id="wishSteam"></ol>
           <div class="col-src">Fuente: <a href="https://store.steampowered.com/search/?filter=popularwishlist" target="_blank" rel="noopener">Steam · Top Wishlisted</a></div>
         </div>
-        <div class="col">
+        <div class="col" data-brand="xbox">
           <div class="col-head"><div class="col-platform">Tienda Xbox · Series X|S</div><div class="col-metric">Más deseados · EE.UU.</div><div class="col-date" id="wishXboxDate"></div></div>
           <ol id="wishList"></ol>
           <div class="col-src">Fuente: <a href="https://www.xbox.com/en-US/games/browse?PlayWith=XboxSeriesX%7CS&amp;orderby=WishlistCountTotal+desc" target="_blank" rel="noopener">xbox.com</a></div>
