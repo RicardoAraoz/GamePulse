@@ -1,4 +1,4 @@
-"""Páginas por juego de GamePulse.
+"""Páginas por juego de Ludoradar.
 
 Junta, por nombre normalizado, lo que cada tienda publica de un juego (Steam, Xbox,
 PlayStation Store, Nintendo) y escribe:
@@ -211,7 +211,7 @@ HEAD = """<!doctype html>
   <link rel="canonical" href="{url}">
 {alts}  <meta property="og:type" content="website">
   <meta property="og:locale" content="{locale}">
-  <meta property="og:site_name" content="GamePulse">
+  <meta property="og:site_name" content="Ludoradar">
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{desc}">
   <meta property="og:url" content="{url}">
@@ -230,7 +230,7 @@ HEAD = """<!doctype html>
     <div class="wrap topbar-inner">
       <a class="brand" href="{rel}" aria-label="{home_label}">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2 14 L6 9 L9 12 L13 5 L18 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        GamePulse
+        Ludoradar
       </a>
       <nav class="nav" aria-label="{nav_label}">
 {nav}      </nav>
@@ -259,7 +259,7 @@ def head_html(title, desc, es_path, base, extra_head="", img=None):
         lang=i18n.LANG, locale=T("es_MX", "en_US"), title=html.escape(title), desc=html.escape(desc),
         url=base + i18n.to_lang(es_path), alts=i18n.alternates(base, es_path), root=root, rel=rel,
         extra_head=extra_head + ANALYTICS, img=img or f"{base}og.png", nav=nav, switch=i18n.switch_link(es_path),
-        home_label=T("GamePulse, inicio", "GamePulse, home"), nav_label=T("Secciones", "Sections"),
+        home_label=T("Ludoradar, inicio", "Ludoradar, home"), nav_label=T("Secciones", "Sections"),
         theme_label=T("Cambiar tema", "Toggle theme"))
 
 
@@ -267,12 +267,12 @@ def foot_html(es_path):
     root, rel = i18n.rels(es_path)
     s = i18n.seg
     return (f'  <footer class="wrap site-foot">\n'
-            f'    <p>{T("GamePulse junta los datos que publica cada plataforma, con su fuente y su fecha. Las tiendas solo publican posiciones; las cifras vienen de Steam (jugadores) y Nintendo (unidades vendidas).", "GamePulse gathers the data each platform publishes, with its source and date. Stores only publish positions; the figures come from Steam (players) and Nintendo (units sold).")}</p>\n'
+            f'    <p>{T("Ludoradar junta los datos que publica cada plataforma, con su fuente y su fecha. Las tiendas solo publican posiciones; las cifras vienen de Steam (jugadores) y Nintendo (unidades vendidas).", "Ludoradar gathers the data each platform publishes, with its source and date. Stores only publish positions; the figures come from Steam (players) and Nintendo (units sold).")}</p>\n'
             f'    <p><a href="{rel}">{T("Inicio", "Home")}</a> · <a href="{rel}{s("juegos")}/">{T("Juegos", "Games")}</a> · '
             f'<a href="{rel}fortnite/">{T("Jugadores de Fortnite", "Fortnite players")}</a> · <a href="{rel}{s("semana")}/">{T("Resumen semanal", "Weekly summary")}</a> · <a href="{rel}{s("comparar")}/">{T("Comparaciones", "Comparisons")}</a> · '
             f'<a href="{rel}{s("acerca")}/">{T("Acerca de y metodología", "About and methodology")}</a> · '
             f'<a href="{rel}{s("legal")}/">{T("Aviso legal y privacidad", "Legal notice and privacy")}</a></p>\n'
-            f'    <p class="fine">{T("© 2026 GamePulse. Todos los derechos reservados sobre el diseño, los textos, las gráficas y el código. Los datos son de sus fuentes y los nombres de juegos y marcas, de sus dueños.", "© 2026 GamePulse. All rights reserved on the design, text, charts and code. The data belongs to its sources and game names and trademarks to their owners.")}</p>\n'
+            f'    <p class="fine">{T("© 2026 Ludoradar. Todos los derechos reservados sobre el diseño, los textos, las gráficas y el código. Los datos son de sus fuentes y los nombres de juegos y marcas, de sus dueños.", "© 2026 Ludoradar. All rights reserved on the design, text, charts and code. The data belongs to its sources and game names and trademarks to their owners.")}</p>\n'
             f'  </footer>\n  <script src="{root}game.js" defer></script>\n</body>\n</html>\n')
 
 
@@ -288,7 +288,7 @@ def lower1(txt):
     return txt[0].lower() + txt[1:]
 
 
-STEAM_SINCE = None  # inicio del historial de GamePulse (timestamp); lo pone write_game_pages
+STEAM_SINCE = None  # inicio del historial de Ludoradar (timestamp); lo pone write_game_pages
 
 
 def since_txt():
@@ -316,7 +316,7 @@ def kpis(it):
                       T(f"Puesto {s['rank']} de los más jugados", f"Rank {s['rank']} among the most played")))
         if s.get("peak_24h"):
             tiles.append(("steam", "Steam", num(s["peak_24h"]), T("Pico de las últimas 24 h", "Peak in the last 24 h"),
-                          T("Capturas de GamePulse", "GamePulse snapshots")))
+                          T("Capturas de Ludoradar", "Ludoradar snapshots")))
         if new_record(s):
             tiles.append(("steam", "Steam", num(s["record"]), T("Máximo registrado", "Highest recorded"),
                           " · ".join(x for x in record_when(s) if x)))
@@ -351,7 +351,7 @@ def money(v, cur):
 
 
 def price_text(it):
-    """Precio en Steam México (y EE.UU.) con su descuento, si GamePulse lo tiene."""
+    """Precio en Steam México (y EE.UU.) con su descuento, si Ludoradar lo tiene."""
     a = str(it["appid"]) if it["appid"] else None
     mx = ((PRICES.get("mx") or {}).get("prices") or {}).get(a) if a else None
     if not mx or not PRICES.get("fetched_at"):
@@ -436,11 +436,11 @@ def answer(it, was=False):
                  f"{name} has {num(s['current'])} players online on Steam right now and is number {s['rank']} among the most played. ")
         if new_record(s):
             when = ", ".join(x for x in record_when(s) if x)
-            return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}; su máximo registrado por GamePulse es {num(s['record'])} ({when}).",
-                            f"In the last 24 hours it reached {num(s['peak_24h'])}; its highest count recorded by GamePulse is {num(s['record'])} ({when}).")
+            return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}; su máximo registrado por Ludoradar es {num(s['record'])} ({when}).",
+                            f"In the last 24 hours it reached {num(s['peak_24h'])}; its highest count recorded by Ludoradar is {num(s['record'])} ({when}).")
         since = f" ({since_txt()})" if since_txt() else ""
-        return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}, el máximo que GamePulse le ha registrado{since}.",
-                        f"In the last 24 hours it reached {num(s['peak_24h'])}, the highest GamePulse has recorded for it{since}.")
+        return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}, el máximo que Ludoradar le ha registrado{since}.",
+                        f"In the last 24 hours it reached {num(s['peak_24h'])}, the highest Ludoradar has recorded for it{since}.")
     if s and s.get("current"):
         return T(f"{name} {'tenía' if was else 'tiene'} {num(s['current'])} jugadores conectados en Steam y {'era' if was else 'es'} el número {s['rank']} "
                  "de los juegos más jugados de Steam.",
@@ -474,10 +474,10 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
     if nin:
         lead.append(T(f"{mill(nin['units'])} vendidas en {console_of(nin)}", f"{mill(nin['units'])} sold on {console_of(nin)}"))
     what = ([T("jugadores", "players")] if s and s.get("current") else []) + ([T("ventas", "sales")] if nin else []) + [T("ranking", "rankings")]
-    title = f"{name}: {join_and(what)} {T('en', 'on')} {', '.join(stores)} | GamePulse"
+    title = f"{name}: {join_and(what)} {T('en', 'on')} {', '.join(stores)} | Ludoradar"
     if s and s.get("current") and not stale:
         # formato de lo que más se busca: «jugadores de X hoy» / «X player count»
-        title = T(f"{name}: jugadores en Steam hoy, pico y récord | GamePulse", f"{name} player count today: Steam players, peak and record | GamePulse")
+        title = T(f"{name}: jugadores en Steam hoy, pico y récord | Ludoradar", f"{name} player count today: Steam players, peak and record | Ludoradar")
     desc = (T(f"{name} en datos oficiales: ", f"{name} in official data: ") + ("; ".join(lead) + "; " if lead else "") +
             T(f"su posición en los rankings de {', '.join(stores)}, con fuente y fecha.",
               f"its position in the {', '.join(stores)} rankings, with source and date."))[:300]
@@ -488,14 +488,14 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
                  + (f" and a recorded high of {num(s['record'])}" if s.get("record") else "") + ". Official Steam data with date and history.")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebPage", "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": i18n.LANG,
-         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
-         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base},
+         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "Ludoradar", "url": base},
+         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "Ludoradar", "url": base},
          "about": {"@id": f"{url}#game"}, "breadcrumb": {"@id": f"{url}#crumbs"}},
         {"@type": "VideoGame", "@id": f"{url}#game", "name": name, "url": url,
          "gamePlatform": platforms_of(it),
          **({"sameAs": [f"https://store.steampowered.com/app/{it['appid']}/"]} if it["appid"] else {})},
         {"@type": "BreadcrumbList", "@id": f"{url}#crumbs", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "GamePulse", "item": base + i18n.to_lang("")},
+            {"@type": "ListItem", "position": 1, "name": "Ludoradar", "item": base + i18n.to_lang("")},
             {"@type": "ListItem", "position": 2, "name": T("Juegos", "Games"), "item": base + i18n.to_lang("juegos/")},
             {"@type": "ListItem", "position": 3, "name": name, "item": url}]},
     ]}
@@ -507,12 +507,12 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
         extra += f'  <script src="{root}vendor/echarts-5.5.1.min.js" defer></script>\n'
     out = [head_html(title, desc, es_path, base, extra, img)]
     out.append('  <main class="wrap game">\n')
-    out.append(f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}"><a href="{rel}">GamePulse</a> › <a href="{rel}{GS}/">{T("Juegos", "Games")}</a> › <span>{e(name)}</span></nav>\n')
+    out.append(f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}"><a href="{rel}">Ludoradar</a> › <a href="{rel}{GS}/">{T("Juegos", "Games")}</a> › <span>{e(name)}</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>{e(name)}</h1>\n')
     if stale:
-        out.append(T(f'      <p class="lede">{e(name)} ya no aparece en ninguna de las listas oficiales que sigue GamePulse desde el '
+        out.append(T(f'      <p class="lede">{e(name)} ya no aparece en ninguna de las listas oficiales que sigue Ludoradar desde el '
                      f'<time datetime="{stale}">{fdate(stale)}</time>. Su último dato registrado: {e(answer(it, was=True))}</p>\n',
-                     f'      <p class="lede">{e(name)} hasn\'t appeared on any of the official lists GamePulse follows since '
+                     f'      <p class="lede">{e(name)} hasn\'t appeared on any of the official lists Ludoradar follows since '
                      f'<time datetime="{stale}">{fdate(stale)}</time>. Its last recorded figure: {e(answer(it, was=True))}</p>\n'))
     else:
         out.append(f'      <p class="lede">{e(answer(it))} {T("Datos oficiales de", "Official data from")} {e(join_and(stores))}, '
@@ -532,11 +532,11 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
     if it["series"] and not stale:
         pts = it["series"]
         out.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T(f"Historial de jugadores de {e(name)} en Steam", f"{e(name)} player count history on Steam")}</h2>'
-                   f'<p class="sub">{T(f"Jugadores conectados en cada captura de GamePulse, desde el {fts(pts[0][0])}.", f"Players online in each GamePulse snapshot, since {fts(pts[0][0])}.")}</p></div>'
+                   f'<p class="sub">{T(f"Jugadores conectados en cada captura de Ludoradar, desde el {fts(pts[0][0])}.", f"Players online in each Ludoradar snapshot, since {fts(pts[0][0])}.")}</p></div>'
                    f'<span class="badge badge-real">{T("Oficial", "Official")} · Steam Web API</span></header>\n'
                    f'      <div class="chart" id="gameChart" role="img" aria-label="{T("Línea con los jugadores conectados en Steam a lo largo del tiempo", "Line with players online on Steam over time")}"></div>\n'
                    f'      <script type="application/json" id="gameSeries">{json.dumps(pts)}</script>\n'
-                   f'      <footer class="card-foot"><span>{T("El historial empieza cuando GamePulse comenzó a registrar este juego; se llena con el tiempo.", "The history starts when GamePulse began tracking this game; it fills in over time.")}</span></footer>\n'
+                   f'      <footer class="card-foot"><span>{T("El historial empieza cuando Ludoradar comenzó a registrar este juego; se llena con el tiempo.", "The history starts when Ludoradar began tracking this game; it fills in over time.")}</span></footer>\n'
                    "    </section>\n")
     # Dónde aparece (tabla sin colores, bordes simples)
     h2 = T("Dónde aparecía", "Where it appeared") if stale else T("Dónde aparece", "Where it appears")
@@ -567,27 +567,27 @@ def index_page(games, base, updated, updated_iso, gone=()):
     es_path = "juegos/"
     root, rel = i18n.rels(es_path)
     G = i18n.seg("juego")
-    title = T("Todos los juegos: jugadores, ventas y rankings | GamePulse", "All games: players, sales and rankings | GamePulse")
+    title = T("Todos los juegos: jugadores, ventas y rankings | Ludoradar", "All games: players, sales and rankings | Ludoradar")
     desc = T("Índice de juegos con sus datos oficiales en Steam, Xbox, PlayStation Store y Nintendo: jugadores, unidades vendidas y posiciones en cada tienda.",
              "Index of games with their official data on Steam, Xbox, PlayStation Store and Nintendo: players, units sold and positions on each store.")
     url = base + i18n.to_lang(es_path)
     ordered = sorted(games, key=lambda x: norm(x["name"]))
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "CollectionPage", "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": i18n.LANG,
-         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
-         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base},
+         "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "Ludoradar", "url": base},
+         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "Ludoradar", "url": base},
          "breadcrumb": {"@id": f"{url}#crumbs"}, "mainEntity": {"@id": f"{url}#list"}},
         {"@type": "ItemList", "@id": f"{url}#list", "numberOfItems": len(ordered), "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": it["name"], "url": f"{base}{i18n.to_lang('juego/' + it['slug'] + '/')}"}
             for i, it in enumerate(ordered)]},
         {"@type": "BreadcrumbList", "@id": f"{url}#crumbs", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "GamePulse", "item": base + i18n.to_lang("")},
+            {"@type": "ListItem", "position": 1, "name": "Ludoradar", "item": base + i18n.to_lang("")},
             {"@type": "ListItem", "position": 2, "name": T("Juegos", "Games"), "item": url}]},
     ]}
     extra = f'  <script type="application/ld+json">{ld_json(ld)}</script>\n'
     out = [head_html(title, desc, es_path, base, extra)]
     out.append('  <main class="wrap game">\n')
-    out.append(f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}"><a href="{rel}">GamePulse</a> › <span>{T("Juegos", "Games")}</span></nav>\n')
+    out.append(f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}"><a href="{rel}">Ludoradar</a> › <span>{T("Juegos", "Games")}</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>{T("Juegos", "Games")}</h1>\n      <p class="lede">'
                + T(f'{len(games)} juegos aparecen hoy en alguna lista oficial de Steam, Xbox, PlayStation Store o Nintendo. Actualizado el <time datetime="{updated_iso}">{updated}</time>.',
                    f'{len(games)} games appear today on an official Steam, Xbox, PlayStation Store or Nintendo list. Updated <time datetime="{updated_iso}">{updated}</time>.')

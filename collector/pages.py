@@ -1,11 +1,11 @@
-"""Páginas de contenido de GamePulse que salen de los datos, en español y en inglés (/en/):
+"""Páginas de contenido de Ludoradar que salen de los datos, en español y en inglés (/en/):
 
   - web/semana/<año>-w<semana>/  resumen de cada semana (lunes a domingo, UTC). La semana en curso
                                   se rehace cada hora; al cerrar queda fija en data/estado/semanas/.
   - web/semana/                   archivo de semanas.
   - web/comparar/<a>-vs-<b>/      consolas cara a cara, con fecha y fuente de cada cifra.
   - web/comparar/                 índice de comparaciones.
-  - web/acerca/                   quién hace GamePulse y cómo se obtienen los datos.
+  - web/acerca/                   quién hace Ludoradar y cómo se obtienen los datos.
 En inglés: web/en/week/, web/en/compare/, web/en/about/ (ver i18n.SEG).
 """
 import json
@@ -27,7 +27,7 @@ def head(title, desc, es_path, base, ld, img=None, extra=""):
 
 def crumbs(rel, *items):
     """items: (texto, ruta en español o None para la página actual)."""
-    parts = [f'<a href="{rel}">GamePulse</a>'] + [
+    parts = [f'<a href="{rel}">Ludoradar</a>'] + [
         f'<a href="{rel}{i18n.local(h)}">{e(t)}</a>' if h else f"<span>{e(t)}</span>" for t, h in items]
     return f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}">{" › ".join(parts)}</nav>\n'
 
@@ -38,8 +38,8 @@ def ld_page(kind, es_path, base, title, desc, updated_iso, crumbs_list, **more):
     return {"@context": "https://schema.org", "@graph": [
         {"@type": kind, "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": i18n.LANG,
          "dateModified": updated_iso,
-         "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
-         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base}, **more},
+         "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "Ludoradar", "url": base},
+         "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "Ludoradar", "url": base}, **more},
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": base + i18n.to_lang(p)} for i, (n, p) in enumerate(crumbs_list)]}]}
 
@@ -104,7 +104,7 @@ def week_of(d):
 
 
 def compute_week(db, monday, stores):
-    """Lo que pasó en la semana que empieza en `monday`, con la base de datos de GamePulse."""
+    """Lo que pasó en la semana que empieza en `monday`, con la base de datos de Ludoradar."""
     s = int(datetime.combine(monday, datetime.min.time(), UTC).timestamp())
     t = s + 7 * 86400
     first, last = db.execute("SELECT min(ts), max(ts) FROM snapshots WHERE ts >= ? AND ts < ?", (s, t)).fetchone()
@@ -184,16 +184,16 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     W = i18n.seg("semana")
     mon = date.fromisoformat(w["monday"])
     sun = mon + timedelta(days=6)
-    title = T(f"Semana {week_num(code)} de {code[:4]}: lo más jugado y vendido | GamePulse",
-              f"Week {week_num(code)} of {code[:4]}: most played and best-selling | GamePulse")
+    title = T(f"Semana {week_num(code)} de {code[:4]}: lo más jugado y vendido | Ludoradar",
+              f"Week {week_num(code)} of {code[:4]}: most played and best-selling | Ludoradar")
     lede = week_lede(w)
     since = datetime.fromtimestamp(w["first"], UTC).date()
     wk = T(f"Semana del {dshort(mon)}", f"Week of {dshort(mon)}")
     ld = ld_page("Article", es_path, base, title, cut(lede), updated_iso,
-                 [("GamePulse", ""), (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, es_path)],
+                 [("Ludoradar", ""), (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, es_path)],
                  headline=T(f"Semana del {drange(mon, sun)} en los videojuegos", f"The week of {drange(mon, sun)} in video games"),
                  datePublished=(sun if closed else since).isoformat(),
-                 author={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base}, image=img or f"{base}og.png")
+                 author={"@type": "Organization", "@id": f"{base}#org", "name": "Ludoradar", "url": base}, image=img or f"{base}og.png")
     o = [head(title, cut(lede), es_path, base, ld, img)]
     o.append('  <main class="wrap game">\n')
     o.append(crumbs(rel, (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, None)))
@@ -201,12 +201,12 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     o.append(f'    <section class="game-hero">\n      <h1>{T("Semana del", "Week of")} {drange(mon, sun)}</h1>\n'
              f'      <p class="lede">{e(lede)}</p>\n      <p class="game-links">{badge}</p>\n    </section>\n')
     if since > mon:
-        o.append('    <p class="kpi-caveat">' + T(f"GamePulse empezó a registrar el {dshort(since)}; esta semana solo cubre desde ese día.",
-                                                   f"GamePulse started tracking on {dshort(since)}; this week only covers from that day.") + "</p>\n")
+        o.append('    <p class="kpi-caveat">' + T(f"Ludoradar empezó a registrar el {dshort(since)}; esta semana solo cubre desde ese día.",
+                                                   f"Ludoradar started tracking on {dshort(since)}; this week only covers from that day.") + "</p>\n")
     # Steam: más jugados
     if w["played"]:
         o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Lo más jugado en Steam", "Most played on Steam")}</h2>'
-                 f'<p class="sub">{T("Pico y promedio de jugadores conectados en las capturas de GamePulse durante la semana.", "Peak and average players online in GamePulse snapshots during the week.")}</p></div>'
+                 f'<p class="sub">{T("Pico y promedio de jugadores conectados en las capturas de Ludoradar durante la semana.", "Peak and average players online in Ludoradar snapshots during the week.")}</p></div>'
                  f'<span class="badge badge-real">{T("Oficial", "Official")} · Steam Web API</span></header>\n'
                  f'      <div class="table-plain"><table><thead><tr><th class="num">#</th><th>{T("Juego", "Game")}</th><th class="num">{T("Pico", "Peak")}</th>'
                  f'<th class="num">{T("Promedio", "Average")}</th><th class="num">{T("Vs. semana anterior", "Vs. previous week")}</th></tr></thead><tbody>\n')
@@ -274,7 +274,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     if next_code:
         nav.append(f'<a href="{rel}{W}/{next_code}/">{T("Semana siguiente", "Next week")} ›</a>')
     o.append(f'    <p class="index-note">{T("Fuentes", "Sources")}: {src_links(["Steam Charts", "Steam Web API", "Tienda de Xbox", "Epic Games Store"])}. '
-             + T("Los picos y promedios son cuentas de GamePulse con sus capturas de cada hora.", "Peaks and averages are GamePulse calculations from its hourly snapshots.") + "</p>\n")
+             + T("Los picos y promedios son cuentas de Ludoradar con sus capturas de cada hora.", "Peaks and averages are Ludoradar calculations from its hourly snapshots.") + "</p>\n")
     o.append(f'    <p class="game-links">{" · ".join(nav)}</p>\n  </main>\n')
     o.append(foot_html(es_path))
     return "".join(o)
@@ -284,10 +284,10 @@ def weeks_index(weeks, base, updated_iso):
     es_path = "semana/"
     root, rel = i18n.rels(es_path)
     W = i18n.seg("semana")
-    title = T("Resumen semanal de videojuegos: lo más jugado y vendido | GamePulse", "Weekly video game summary: most played and best-selling | GamePulse")
+    title = T("Resumen semanal de videojuegos: lo más jugado y vendido | Ludoradar", "Weekly video game summary: most played and best-selling | Ludoradar")
     desc = T("Cada semana, lo más jugado en Steam, quién subió y quién bajó, lo más popular en Xbox y lo más vendido y deseado, con datos oficiales.",
              "Every week, the most played on Steam, who rose and who fell, the most popular on Xbox and the best-selling and most wishlisted, with official data.")
-    ld = ld_page("CollectionPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Resumen semanal", "Weekly summary"), es_path)])
+    ld = ld_page("CollectionPage", es_path, base, title, desc, updated_iso, [("Ludoradar", ""), (T("Resumen semanal", "Weekly summary"), es_path)])
     o = [head(title, desc, es_path, base, ld)]
     o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Resumen semanal", "Weekly summary"), None)))
     o.append(f'    <section class="game-hero">\n      <h1>{T("Resumen semanal", "Weekly summary")}</h1>\n'
@@ -382,7 +382,7 @@ def compare_page(a, b, plat, base, updated_iso, img):
     es_path = f"comparar/{slug}/"
     root, rel = i18n.rels(es_path)
     C = i18n.seg("comparar")
-    title = T(f"{a['name']} vs {b['name']}: consolas vendidas | GamePulse", f"{a['name']} vs {b['name']}: consoles sold | GamePulse")
+    title = T(f"{a['name']} vs {b['name']}: consolas vendidas | Ludoradar", f"{a['name']} vs {b['name']}: consoles sold | Ludoradar")
     rows = []
     for h in (a, b):
         launch, asof = date.fromisoformat(h["launch"]), date.fromisoformat(h["as_of"])
@@ -403,7 +403,7 @@ def compare_page(a, b, plat, base, updated_iso, img):
                   f"{hb['name']} {rb:.2f} million; {faster['name']} is selling faster.")
     desc = cut(lead)
     ld = ld_page("WebPage", es_path, base, title, desc, updated_iso,
-                 [("GamePulse", ""), (T("Comparar", "Compare"), "comparar/"), (f"{a['name']} vs {b['name']}", es_path)])
+                 [("Ludoradar", ""), (T("Comparar", "Compare"), "comparar/"), (f"{a['name']} vs {b['name']}", es_path)])
     o = [head(title, desc, es_path, base, ld, img)]
     o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Comparar", "Compare"), "comparar/"), (f"{a['name']} vs {b['name']}", None)))
     o.append(f'    <section class="game-hero">\n      <h1>{e(a["name"])} vs {e(b["name"])}</h1>\n      <p class="lede">{e(lead)}</p>\n    </section>\n')
@@ -444,8 +444,8 @@ def compare_page(a, b, plat, base, updated_iso, img):
             notes.append(f'{e(h["name"])}: ' + T("Microsoft no publica ventas; estimado de ", "Microsoft doesn't publish sales; estimate from ") + T(" y ", " and ").join(
                 f'<a href="{e(x["url"])}" target="_blank" rel="noopener">{e(x["who"])}</a> ({e(x["value"])})' for x in h["estimate_sources"]) + ".")
     o.append(f'      <footer class="card-foot"><span>{T("Fuentes", "Sources")}: ' + " ".join(notes) +
-             T(" El promedio por mes es una cuenta de GamePulse: consolas vendidas entre los meses desde el lanzamiento.",
-               " The monthly average is a GamePulse calculation: consoles sold divided by months since launch.") + "</span></footer>\n    </section>\n")
+             T(" El promedio por mes es una cuenta de Ludoradar: consolas vendidas entre los meses desde el lanzamiento.",
+               " The monthly average is a Ludoradar calculation: consoles sold divided by months since launch.") + "</span></footer>\n    </section>\n")
     others = [f'<a href="{rel}{C}/{SLUG[x]}-vs-{SLUG[y]}/">{e(n1)} vs {e(n2)}</a>' for x, y, n1, n2 in OTHER if (x, y) != (a["id"], b["id"])]
     o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Otras comparaciones", "Other comparisons")}</h2></div></header>\n'
              f'      <ul class="related">' + "".join(f"<li>{x}</li>" for x in others) + "</ul>\n    </section>\n  </main>\n")
@@ -484,10 +484,10 @@ def write_compare(web, base, plat, updated_iso):
             items.append((slug, ha, hb, lead))
             if lang == "es":
                 paths.append(es_path)
-        title = T("Comparar consolas: PS5, Switch 2, Xbox Series y más | GamePulse", "Compare consoles: PS5, Switch 2, Xbox Series and more | GamePulse")
+        title = T("Comparar consolas: PS5, Switch 2, Xbox Series y más | Ludoradar", "Compare consoles: PS5, Switch 2, Xbox Series and more | Ludoradar")
         desc = T("Consolas cara a cara: cuántas ha vendido cada una, desde cuándo y a qué ritmo, con la fuente oficial de cada cifra.",
                  "Consoles head to head: how many each has sold, since when and at what pace, with the official source of every figure.")
-        ld = ld_page("CollectionPage", es_idx, base, title, desc, updated_iso, [("GamePulse", ""), (T("Comparar", "Compare"), es_idx)])
+        ld = ld_page("CollectionPage", es_idx, base, title, desc, updated_iso, [("Ludoradar", ""), (T("Comparar", "Compare"), es_idx)])
         o = [head(title, desc, es_idx, base, ld)]
         o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Comparar", "Compare"), None)))
         o.append(f'    <section class="game-hero">\n      <h1>{T("Comparar consolas", "Compare consoles")}</h1>\n'
@@ -504,11 +504,11 @@ def write_compare(web, base, plat, updated_iso):
 # ================================================================ acerca de
 
 ABOUT_Q = [
-    (("¿Qué es GamePulse?",
-      "GamePulse es un proyecto independiente, sin relación con Valve, Sony, Microsoft, Nintendo ni Epic Games. Pone lado a lado lo que "
+    (("¿Qué es Ludoradar?",
+      "Ludoradar es un proyecto independiente, sin relación con Valve, Sony, Microsoft, Nintendo ni Epic Games. Pone lado a lado lo que "
       "cada plataforma publica sobre sus jugadores, ventas y rankings, siempre con la fuente y la fecha de cada cifra."),
-     ("What is GamePulse?",
-      "GamePulse is an independent project, unaffiliated with Valve, Sony, Microsoft, Nintendo or Epic Games. It puts side by side what "
+     ("What is Ludoradar?",
+      "Ludoradar is an independent project, unaffiliated with Valve, Sony, Microsoft, Nintendo or Epic Games. It puts side by side what "
       "each platform publishes about its players, sales and rankings, always with the source and date of every figure.")),
     (("¿De dónde salen los datos?",
       "De fuentes públicas oficiales: la API web de Steam y sus listas de más vendidos y más deseados; la tienda de Xbox; la promoción de "
@@ -524,24 +524,24 @@ ABOUT_Q = [
      ("How often is it updated?",
       "Steam, Xbox and Epic are checked automatically every hour. Nintendo, Sony and Microsoft figures change when each company "
       "publishes its quarterly report and are entered by hand. If a source fails, the page shows its last figure and a stale-data notice.")),
-    (("¿Qué no hace GamePulse?",
-      "No inventa cifras de venta. Las tiendas solo publican el orden de sus listas, así que GamePulse muestra posiciones, no unidades. "
+    (("¿Qué no hace Ludoradar?",
+      "No inventa cifras de venta. Las tiendas solo publican el orden de sus listas, así que Ludoradar muestra posiciones, no unidades. "
       "La única excepción son las consolas Xbox Series X|S, que Microsoft no publica: se muestra el estimado de analistas, marcado como «Estimado»."),
-     ("What doesn't GamePulse do?",
-      "It doesn't make up sales figures. Stores only publish the order of their lists, so GamePulse shows positions, not units. "
+     ("What doesn't Ludoradar do?",
+      "It doesn't make up sales figures. Stores only publish the order of their lists, so Ludoradar shows positions, not units. "
       "The only exception is Xbox Series X|S consoles, which Microsoft doesn't publish: the analyst estimate is shown, marked “Estimate”.")),
     (("¿Cómo se calcula el historial de jugadores?",
-      "Steam solo informa cuántos jugadores hay en este momento. GamePulse guarda esa cifra cada hora para los 100 juegos más jugados y "
-      "con eso arma las gráficas, los picos y los resúmenes semanales. El historial empieza el día en que GamePulse comenzó a registrar."),
+      "Steam solo informa cuántos jugadores hay en este momento. Ludoradar guarda esa cifra cada hora para los 100 juegos más jugados y "
+      "con eso arma las gráficas, los picos y los resúmenes semanales. El historial empieza el día en que Ludoradar comenzó a registrar."),
      ("How is the player history calculated?",
-      "Steam only reports how many players there are right now. GamePulse saves that figure every hour for the 100 most played games and "
-      "builds the charts, peaks and weekly summaries from it. The history starts on the day GamePulse began tracking.")),
+      "Steam only reports how many players there are right now. Ludoradar saves that figure every hour for the 100 most played games and "
+      "builds the charts, peaks and weekly summaries from it. The history starts on the day Ludoradar began tracking.")),
     (("¿Puedo usar los datos?",
-      "Sí. Los datos de GamePulse están en archivos JSON públicos dentro del sitio (carpeta data) y el código es abierto en GitHub. "
-      "Si los usas, cita a GamePulse y a la fuente original de cada cifra."),
+      "Sí. Los datos de Ludoradar están en archivos JSON públicos dentro del sitio (carpeta data) y el código es abierto en GitHub. "
+      "Si los usas, cita a Ludoradar y a la fuente original de cada cifra."),
      ("Can I use the data?",
-      "Yes. GamePulse's data is in public JSON files on the site (the data folder) and the code is open source on GitHub. "
-      "If you use it, credit GamePulse and the original source of each figure.")),
+      "Yes. Ludoradar's data is in public JSON files on the site (the data folder) and the code is open source on GitHub. "
+      "If you use it, credit Ludoradar and the original source of each figure.")),
     (("¿Cómo reporto un error?",
       "Abre un reporte en GitHub en github.com/RicardoAraoz/GamePulse/issues con el dato, la página y la fuente correcta."),
      ("How do I report an error?",
@@ -554,15 +554,15 @@ def write_about(web, base, updated_iso):
         i18n.set_lang(lang)
         es_path = "acerca/"
         root, rel = i18n.rels(es_path)
-        title = T("Acerca de GamePulse y cómo obtenemos los datos | GamePulse", "About GamePulse and how we get the data | GamePulse")
-        desc = T("Quién hace GamePulse, de dónde salen sus datos de Steam, PlayStation, Xbox, Nintendo y Epic, y cada cuánto se actualizan.",
-                 "Who makes GamePulse, where its Steam, PlayStation, Xbox, Nintendo and Epic data comes from, and how often it's updated.")
-        ld = ld_page("AboutPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Acerca de", "About"), es_path)],
-                     about={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base,
+        title = T("Acerca de Ludoradar y cómo obtenemos los datos | Ludoradar", "About Ludoradar and how we get the data | Ludoradar")
+        desc = T("Quién hace Ludoradar, de dónde salen sus datos de Steam, PlayStation, Xbox, Nintendo y Epic, y cada cuánto se actualizan.",
+                 "Who makes Ludoradar, where its Steam, PlayStation, Xbox, Nintendo and Epic data comes from, and how often it's updated.")
+        ld = ld_page("AboutPage", es_path, base, title, desc, updated_iso, [("Ludoradar", ""), (T("Acerca de", "About"), es_path)],
+                     about={"@type": "Organization", "@id": f"{base}#org", "name": "Ludoradar", "url": base,
                             "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]})
         o = [head(title, desc, es_path, base, ld)]
         o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Acerca de", "About"), None)))
-        o.append(f'    <section class="game-hero">\n      <h1>{T("Acerca de GamePulse", "About GamePulse")}</h1>\n'
+        o.append(f'    <section class="game-hero">\n      <h1>{T("Acerca de Ludoradar", "About Ludoradar")}</h1>\n'
                  f'      <p class="lede">{T("Un sitio para ver, en un solo lugar y con datos oficiales, qué se juega y qué se vende en cada plataforma.", "A site to see, in one place and with official data, what people play and buy on each platform.")}</p>\n    </section>\n')
         o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Cómo funciona", "How it works")}</h2></div></header>\n')
         for es_qa, en_qa in ABOUT_Q:
@@ -585,24 +585,24 @@ def write_about(web, base, updated_iso):
 
 LEGAL = [
     (("Quién publica este sitio", "Who publishes this site"),
-     [("GamePulse es un proyecto independiente que reúne datos públicos sobre videojuegos. No está afiliado con Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch ni Wikimedia, ni recibe pago de ellos.",
-       "GamePulse is an independent project that gathers public data about video games. It is not affiliated with, or paid by, Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch or Wikimedia.")]),
+     [("Ludoradar es un proyecto independiente que reúne datos públicos sobre videojuegos. No está afiliado con Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch ni Wikimedia, ni recibe pago de ellos.",
+       "Ludoradar is an independent project that gathers public data about video games. It is not affiliated with, or paid by, Valve, Sony, Microsoft, Nintendo, Epic Games, Apple, Google, Twitch or Wikimedia.")]),
     (("Derechos de autor", "Copyright"),
-     [("El diseño del sitio, sus textos, gráficas, compilaciones, tablas, código y la marca GamePulse son propiedad de GamePulse, con todos los derechos reservados. No se permite copiar, reproducir, republicar ni distribuir el sitio o partes sustanciales de él, ni crear sitios derivados, sin autorización previa por escrito.",
-       "The site's design, text, charts, compilations, tables, code and the GamePulse brand belong to GamePulse, with all rights reserved. Copying, reproducing, republishing or distributing the site or substantial parts of it, or building derivative sites, is not allowed without prior written permission."),
-      ("Puedes citar cifras o enlazar páginas concretas siempre que menciones a GamePulse y enlaces la página de origen.",
-       "You may quote figures or link to specific pages as long as you credit GamePulse and link to the source page."),
+     [("El diseño del sitio, sus textos, gráficas, compilaciones, tablas, código y la marca Ludoradar son propiedad de Ludoradar, con todos los derechos reservados. No se permite copiar, reproducir, republicar ni distribuir el sitio o partes sustanciales de él, ni crear sitios derivados, sin autorización previa por escrito.",
+       "The site's design, text, charts, compilations, tables, code and the Ludoradar brand belong to Ludoradar, with all rights reserved. Copying, reproducing, republishing or distributing the site or substantial parts of it, or building derivative sites, is not allowed without prior written permission."),
+      ("Puedes citar cifras o enlazar páginas concretas siempre que menciones a Ludoradar y enlaces la página de origen.",
+       "You may quote figures or link to specific pages as long as you credit Ludoradar and link to the source page."),
       ("Los datos (jugadores, ventas, posiciones, precios) pertenecen a las fuentes que los publican, enlazadas en cada sección. Los nombres de juegos, consolas y empresas son marcas de sus respectivos dueños y se usan solo para identificarlos.",
        "The data (players, sales, rankings, prices) belongs to the sources that publish it, linked in each section. Names of games, consoles and companies are trademarks of their respective owners and are used only to identify them.")]),
     (("Uso del sitio", "Use of the site"),
-     [("No se permite usar el sitio para atacarlo, sobrecargarlo, descargarlo de forma masiva y automatizada, ni para hacerse pasar por GamePulse.",
-       "You may not use the site to attack it, overload it, download it in bulk by automated means, or impersonate GamePulse.")]),
+     [("No se permite usar el sitio para atacarlo, sobrecargarlo, descargarlo de forma masiva y automatizada, ni para hacerse pasar por Ludoradar.",
+       "You may not use the site to attack it, overload it, download it in bulk by automated means, or impersonate Ludoradar.")]),
     (("Exactitud de los datos", "Accuracy of the data"),
      [("Los datos se toman de fuentes oficiales y se actualizan de forma automática, pero pueden tener retrasos o errores de la fuente. Se ofrecen como información general, sin garantía, y no son asesoría de inversión ni de compra. Los sitios externos enlazados son responsabilidad de sus dueños.",
        "The data is taken from official sources and updated automatically, but it may be delayed or contain errors from the source. It is offered as general information, without warranty, and is not investment or purchasing advice. Linked external sites are the responsibility of their owners.")]),
     (("Privacidad", "Privacy"),
-     [("GamePulse no pide ni guarda datos personales: no hay registro, formularios ni cookies.",
-       "GamePulse does not ask for or store personal data: there are no accounts, forms or cookies."),
+     [("Ludoradar no pide ni guarda datos personales: no hay registro, formularios ni cookies.",
+       "Ludoradar does not ask for or store personal data: there are no accounts, forms or cookies."),
       ("Para saber cuántas visitas recibe, el sitio usa GoatCounter, un contador que no usa cookies, no guarda tu dirección IP y solo da totales (páginas vistas, país, tipo de navegador y sitio de procedencia).",
        "To know how many visits it gets, the site uses GoatCounter, a counter that uses no cookies, does not store your IP address and only reports totals (page views, country, browser type and referring site)."),
       ("Si eliges tema claro u oscuro, esa preferencia se guarda solo en tu navegador.",
@@ -618,14 +618,14 @@ def write_legal(web, base, updated_iso):
         i18n.set_lang(lang)
         es_path = "legal/"
         root, rel = i18n.rels(es_path)
-        title = T("Aviso legal, derechos de autor y privacidad | GamePulse", "Legal notice, copyright and privacy | GamePulse")
-        desc = T("Quién publica GamePulse, qué se puede y no se puede hacer con su contenido y qué datos recoge (ninguno personal).",
-                 "Who publishes GamePulse, what you can and can't do with its content, and what data it collects (no personal data).")
-        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Aviso legal", "Legal notice"), es_path)])
+        title = T("Aviso legal, derechos de autor y privacidad | Ludoradar", "Legal notice, copyright and privacy | Ludoradar")
+        desc = T("Quién publica Ludoradar, qué se puede y no se puede hacer con su contenido y qué datos recoge (ninguno personal).",
+                 "Who publishes Ludoradar, what you can and can't do with its content, and what data it collects (no personal data).")
+        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("Ludoradar", ""), (T("Aviso legal", "Legal notice"), es_path)])
         o = [head(title, desc, es_path, base, ld)]
         o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Aviso legal", "Legal notice"), None)))
         o.append(f'    <section class="game-hero">\n      <h1>{T("Aviso legal y privacidad", "Legal notice and privacy")}</h1>\n'
-                 f'      <p class="lede">{T("Derechos de autor, condiciones de uso y privacidad de GamePulse.", "GamePulse copyright, terms of use and privacy.")}</p>\n    </section>\n')
+                 f'      <p class="lede">{T("Derechos de autor, condiciones de uso y privacidad de Ludoradar.", "Ludoradar copyright, terms of use and privacy.")}</p>\n    </section>\n')
         o.append('    <section class="card">\n')
         for (h_es, h_en), paras in LEGAL:
             o.append(f"      <div class=\"qa\"><h3>{e(T(h_es, h_en))}</h3>" + "".join(f"<p>{e(T(a, b))}</p>" for a, b in paras) + "</div>\n")
@@ -659,18 +659,18 @@ def write_fortnite(web, base, f, updated_iso):
     for lang in ("es", "en"):
         i18n.set_lang(lang)
         root, rel = i18n.rels(es_path)
-        title = T("Jugadores de Fortnite hoy: cuántos juegan ahora, pico y récord | GamePulse",
-                  "Fortnite player count today: players now, peak and record | GamePulse")
+        title = T("Jugadores de Fortnite hoy: cuántos juegan ahora, pico y récord | Ludoradar",
+                  "Fortnite player count today: players now, peak and record | Ludoradar")
         since = fdate(datetime.fromtimestamp(f["history_since"], UTC).date().isoformat())
         ans = T(f"Fortnite tuvo {num(f['in_match'])} jugadores en partida y {num(f['in_client'])} con el juego abierto en la hora de "
                 f"{ts_txt(f['updated'])}, según Epic. En las últimas 24 horas llegó a {num(f['peak_24h'])} en partida; el máximo que "
-                f"GamePulse ha registrado es {num(f['record'])} ({ts_txt(f['record_ts'])}), con datos desde el {since}.",
+                f"Ludoradar ha registrado es {num(f['record'])} ({ts_txt(f['record_ts'])}), con datos desde el {since}.",
                 f"Fortnite had {num(f['in_match'])} players in a match and {num(f['in_client'])} in the game in the hour of "
                 f"{ts_txt(f['updated'])}, according to Epic. In the last 24 hours it reached {num(f['peak_24h'])} in a match; the highest "
-                f"GamePulse has recorded is {num(f['record'])} ({ts_txt(f['record_ts'])}), with data since {since}.")
+                f"Ludoradar has recorded is {num(f['record'])} ({ts_txt(f['record_ts'])}), with data since {since}.")
         desc = cut(T(f"¿Cuántas personas juegan Fortnite? {num(f['in_match'])} en partida ahora, pico de 24 h y récord, con datos oficiales de Epic cada hora.",
                      f"How many people play Fortnite? {num(f['in_match'])} in a match now, 24-hour peak and record, with official Epic data every hour."))
-        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), ("Fortnite", es_path)],
+        ld = ld_page("WebPage", es_path, base, title, desc, updated_iso, [("Ludoradar", ""), ("Fortnite", es_path)],
                      about={"@type": "VideoGame", "name": "Fortnite", "publisher": {"@type": "Organization", "name": "Epic Games"}})
         extra = f'  <script src="{root}vendor/echarts-5.5.1.min.js" defer></script>\n'
         o = [head(title, desc, es_path, base, ld, extra=extra)]
@@ -693,7 +693,7 @@ def write_fortnite(web, base, f, updated_iso):
                  f'<span class="badge badge-real">{T("Oficial", "Official")} · Epic</span></header>\n'
                  f'      <div class="chart" id="gameChart" data-brand="epic" role="img" aria-label="{T("Línea con los jugadores de Fortnite por hora", "Line with Fortnite players per hour")}"></div>\n'
                  f'      <script type="application/json" id="gameSeries">{json.dumps(pts)}</script>\n'
-                 f'      <footer class="card-foot"><span>{T("Epic guarda solo 7 días; GamePulse conserva cada hora para armar un historial más largo.", "Epic keeps only 7 days; GamePulse saves every hour to build a longer history.")}</span></footer>\n'
+                 f'      <footer class="card-foot"><span>{T("Epic guarda solo 7 días; Ludoradar conserva cada hora para armar un historial más largo.", "Epic keeps only 7 days; Ludoradar saves every hour to build a longer history.")}</span></footer>\n'
                  "    </section>\n")
         if f.get("genres"):
             when = ts_txt(f["genres_at"])
@@ -718,8 +718,8 @@ def write_fortnite(web, base, f, updated_iso):
                T("Solo de forma aproximada. Steam publica los jugadores de cada juego en el momento de la consulta; Epic publica el máximo de cada hora de todo Fortnite. Fortnite no está en Steam.",
                  "Only roughly. Steam publishes each game's players at the moment of the query; Epic publishes the hourly peak for all of Fortnite. Fortnite isn't on Steam.")),
               (T("¿De dónde salen los datos?", "Where does the data come from?"),
-               T("De la Fortnite Data API, una API pública y oficial de Epic Games. GamePulse la consulta cada hora.",
-                 "From the Fortnite Data API, an official public Epic Games API. GamePulse checks it every hour."))]
+               T("De la Fortnite Data API, una API pública y oficial de Epic Games. Ludoradar la consulta cada hora.",
+                 "From the Fortnite Data API, an official public Epic Games API. Ludoradar checks it every hour."))]
         o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Preguntas frecuentes", "FAQ")}</h2></div></header>\n')
         for q, a in qa:
             o.append(f'      <div class="qa"><h3>{e(q)}</h3><p>{e(a)}</p></div>\n')

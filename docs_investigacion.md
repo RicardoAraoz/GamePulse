@@ -1,4 +1,4 @@
-# GamePulse: qué más hacer para cubrir los datos que faltan y sumar gráficas que la gente busca
+# Ludoradar: qué más hacer para cubrir los datos que faltan y sumar gráficas que la gente busca
 
 Fecha: 2026-12-04. Todas las cifras de Semrush, FUTBIN, Sensor Tower, Circana, Famitsu, The CIU y Newzoo son **estimaciones de terceros**. Sirven para priorizar o para citarse con atribución, pero no son datos oficiales.
 

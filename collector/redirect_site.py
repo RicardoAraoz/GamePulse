@@ -7,7 +7,7 @@ visitante (y a Google) a la misma ruta en el dominio nuevo.
 
 Uso:
     python3 collector/site_static.py                     # primero, para tener web/ completo
-    python3 collector/redirect_site.py https://gamepulse.mx/ ../GamePulse-redireccion
+    python3 collector/redirect_site.py https://ludoradar.com/ ../GamePulse-redireccion
 """
 
 import html
@@ -21,13 +21,13 @@ PAGE = """<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>GamePulse se mudó</title>
+  <title>GamePulse ahora es Ludoradar</title>
   <link rel="canonical" href="{url}">
   <meta http-equiv="refresh" content="0; url={url}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
-  <p>GamePulse se mudó a <a href="{url}">{url}</a>. / GamePulse has moved to <a href="{url}">{url}</a>.</p>
+  <p>GamePulse ahora es Ludoradar: <a href="{url}">{url}</a>. / GamePulse is now Ludoradar: <a href="{url}">{url}</a>.</p>
 </body>
 </html>
 """
@@ -37,7 +37,7 @@ NOT_FOUND = """<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>GamePulse se mudó</title>
+  <title>GamePulse ahora es Ludoradar</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
     var p = location.pathname.replace(/^\\/GamePulse\\/?/, "");
@@ -45,7 +45,7 @@ NOT_FOUND = """<!DOCTYPE html>
   </script>
 </head>
 <body>
-  <p>GamePulse se mudó a <a href={base_attr}>{base_text}</a>.</p>
+  <p>GamePulse ahora es Ludoradar: <a href={base_attr}>{base_text}</a>.</p>
 </body>
 </html>
 """

@@ -1,4 +1,4 @@
-/* GamePulse — páginas por juego y el índice de juegos: tema, gráfica de jugadores y búsqueda. */
+/* Ludoradar — páginas por juego y el índice de juegos: tema, gráfica de jugadores y búsqueda. */
 (function () {
   "use strict";
   const root = document.documentElement;

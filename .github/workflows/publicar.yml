@@ -45,7 +45,7 @@ jobs:
     # Destinos de publicación (Settings → Secrets and variables → Actions):
     #  - Cloudflare Pages: secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (variable opcional CF_PROJECT).
     #  - GitHub Pages: activo salvo que la variable GITHUB_PAGES valga "off".
-    #  - Dominio público: variable SITE_URL (p. ej. https://gamepulse.mx/); si no existe, la de GitHub Pages.
+    #  - Dominio público: variable SITE_URL (p. ej. https://ludoradar.com/); si no existe, la de GitHub Pages.
     env:
       HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
       GH_PAGES: ${{ vars.GITHUB_PAGES != 'off' }}
@@ -156,7 +156,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_PROJECT: ${{ vars.CF_PROJECT || 'gamepulse' }}
+          CF_PROJECT: ${{ vars.CF_PROJECT || 'ludoradar' }}
         run: |
           # La primera vez crea el proyecto de Pages (si ya existe, este paso no hace nada)
           npx --yes wrangler@4.171.0 pages project create "$CF_PROJECT" --production-branch=main >/dev/null 2>&1 || true

@@ -1,4 +1,4 @@
-/* GamePulse — gráficas con ECharts.
+/* Ludoradar — gráficas con ECharts.
    Lee data/steam.json (lo genera collector/collect.py) y data/nintendo.json. */
 (() => {
   "use strict";
@@ -590,7 +590,7 @@
     el.innerHTML = rows.length ? rows.map((r) =>
       `<li><span class="pos off">−${r.off}%</span><span class="nm" title="${esc(r.name)}">${gl(r.name)}</span>` +
       `<span class="price"><s>${mxn.format(r.ini)}</s> <b>${mxn.format(r.fin)}</b>${r.us ? ` <span class="usd">(${usd.format(r.us[1])})</span>` : ""}</span></li>`).join("")
-      : `<li><span></span><span class="nm">${L("Hoy no hay descuentos en los juegos que sigue GamePulse.", "No discounts today on the games GamePulse tracks.")}</span><span></span></li>`;
+      : `<li><span></span><span class="nm">${L("Hoy no hay descuentos en los juegos que sigue Ludoradar.", "No discounts today on the games Ludoradar tracks.")}</span><span></span></li>`;
   }
   const NODATE = () => `<span class="tag">${L("Sin fecha", "No date")}</span>`;
   const relTag = (txt) => !txt || /to be announced|coming soon/i.test(txt) ? NODATE() : `<span class="tag tag-soon">${esc(txt)}</span>`;
@@ -727,8 +727,8 @@
     const c = css();
     const first = on.history[0][0];
     const top = on.history.reduce((m, p) => (p[1] > m[1] ? p : m), on.history[0]);
-    $("#onlineSub").textContent = L(`Toda la plataforma, cada 30 minutos. Desde ${DT.format(new Date(first * 1000))} · máximo registrado por GamePulse: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · pico reportado por Steam: ${NF.format(on.peak_72h)}`,
-      `The whole platform, every 30 minutes. Since ${DT.format(new Date(first * 1000))} · highest recorded by GamePulse: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · peak reported by Steam: ${NF.format(on.peak_72h)}`);
+    $("#onlineSub").textContent = L(`Toda la plataforma, cada 30 minutos. Desde ${DT.format(new Date(first * 1000))} · máximo registrado por Ludoradar: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · pico reportado por Steam: ${NF.format(on.peak_72h)}`,
+      `The whole platform, every 30 minutes. Since ${DT.format(new Date(first * 1000))} · highest recorded by Ludoradar: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · peak reported by Steam: ${NF.format(on.peak_72h)}`);
     const ch = chart("chartOnline");
     ch.setOption({
       animationDuration: 500,
@@ -1058,7 +1058,7 @@
     refreshOpenTables();
   }
 
-  // Enlace a la página del juego (juego/<slug>/) si GamePulse la generó
+  // Enlace a la página del juego (juego/<slug>/) si Ludoradar la generó
   const GAMES = new Map();
   function gl(name) {
     const slug = GAMES.get(norm(name));

@@ -102,7 +102,7 @@ WIKI_EVERY = 20 * 3600
 PAGEVIEWS_URL = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/{}.wikipedia/all-access/user/{}/daily/{}/{}"
 TRENDS_RSS = "https://trends.google.com/trending/rss?geo={}"
 TRENDS_KEEP = 7 * 86400
-# Palabras que marcan una búsqueda como de videojuegos (además de los juegos que sigue GamePulse)
+# Palabras que marcan una búsqueda como de videojuegos (además de los juegos que sigue Ludoradar)
 TREND_WORDS = ["playstation", "ps5", "ps4", "ps plus", "xbox", "game pass", "nintendo", "switch 2", "steam", "fortnite",
                "roblox", "minecraft", "gta", "grand theft auto", "free fire", "call of duty", "warzone", "pokemon", "pokémon",
                "videojuego", "videojuegos", "video game", "game awards", "twitch", "epic games", "zelda", "battlefield",
@@ -434,7 +434,7 @@ def collect_stores():
 
 
 def collect_prices(appids, names=None):
-    """Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse.
+    """Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue Ludoradar.
     Endpoint público de la tienda; con filters=price_overview acepta varios juegos por llamada."""
     try:
         prev = json.loads(PRICES_OUT_PATH.read_text(encoding="utf-8"))
@@ -594,7 +594,7 @@ def collect_wiki(prev):
 
 
 def trend_matcher():
-    """Nombres de juegos que sigue GamePulse + palabras de videojuegos, para quedarse solo con esas tendencias."""
+    """Nombres de juegos que sigue Ludoradar + palabras de videojuegos, para quedarse solo con esas tendencias."""
     try:
         names = [k for k in json.loads((ROOT / "web" / "data" / "games.json").read_text(encoding="utf-8"))]
     except (OSError, json.JSONDecodeError):
@@ -971,7 +971,7 @@ def export(db):
                GROUP BY appid"""
         )
     }
-    # pico de las últimas 24 h con las capturas de GamePulse
+    # pico de las últimas 24 h con las capturas de Ludoradar
     peak24 = dict(db.execute("SELECT appid, MAX(players) FROM snapshots WHERE ts > ? GROUP BY appid", (latest_ts - 86400,)))
     games = []
     for appid, rank, lw, peak, name in db.execute(

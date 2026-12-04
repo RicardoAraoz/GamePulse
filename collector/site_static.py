@@ -80,7 +80,7 @@ def write_404(base):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {csp}
   <meta name="robots" content="noindex">
-  <title>Página no encontrada · GamePulse</title>
+  <title>Página no encontrada · Ludoradar</title>
   <link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{base}styles.css">
 </head>
@@ -88,8 +88,8 @@ def write_404(base):
   <main class="wrap" style="padding:96px 0;text-align:center">
     <h1>Esta página no existe</h1>
     <p class="lede">Puede que el enlace esté mal escrito o que la página se haya movido.</p>
-    <p><a href="{base}">Ir a la portada de GamePulse</a> · <a href="{base}juegos/">Ver todos los juegos</a></p>
-    <p class="fine" lang="en">This page doesn't exist. <a href="{base}en/">Go to the GamePulse homepage</a>.</p>
+    <p><a href="{base}">Ir a la portada de Ludoradar</a> · <a href="{base}juegos/">Ver todos los juegos</a></p>
+    <p class="fine" lang="en">This page doesn't exist. <a href="{base}en/">Go to the Ludoradar homepage</a>.</p>
   </main>
 </body>
 </html>
@@ -274,18 +274,18 @@ def summary_html(now, qa):
 def home_ld(url, now, qa, page_url=None):
     page_url = page_url or url
     lang = LANG
-    org = {"@type": "Organization", "@id": f"{url}#org", "name": "GamePulse", "url": url,
+    org = {"@type": "Organization", "@id": f"{url}#org", "name": "Ludoradar", "url": url,
            "logo": {"@type": "ImageObject", "url": f"{url}apple-touch-icon.png", "width": 180, "height": 180},
-           "description": T("GamePulse compara Steam, PlayStation, Xbox, Nintendo y Epic con los datos que publica cada plataforma, con fuente y fecha.",
-                            "GamePulse compares Steam, PlayStation, Xbox, Nintendo and Epic using the data each platform publishes, with source and date."),
+           "description": T("Ludoradar compara Steam, PlayStation, Xbox, Nintendo y Epic con los datos que publica cada plataforma, con fuente y fecha.",
+                            "Ludoradar compares Steam, PlayStation, Xbox, Nintendo and Epic using the data each platform publishes, with source and date."),
            "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]}
     files = ["steam", "platforms", "stores", "xbox", "nintendo"]
     graph = [
         org,
-        {"@type": "WebSite", "@id": f"{url}#site", "url": url, "name": "GamePulse", "inLanguage": ["es", "en"],
+        {"@type": "WebSite", "@id": f"{url}#site", "url": url, "name": "Ludoradar", "inLanguage": ["es", "en"],
          "publisher": {"@id": f"{url}#org"}},
         {"@type": "WebPage", "@id": f"{page_url}#page", "url": page_url, "inLanguage": lang,
-         "name": T("GamePulse · Juegos más jugados y consolas vendidas", "GamePulse · Most played games and consoles sold"),
+         "name": T("Ludoradar · Juegos más jugados y consolas vendidas", "Ludoradar · Most played games and consoles sold"),
          "isPartOf": {"@id": f"{url}#site"}, "about": {"@id": f"{page_url}#dataset"},
          "dateModified": now, "image": f"{url}og.png"},
         {"@type": "Dataset", "@id": f"{page_url}#dataset", "url": page_url,

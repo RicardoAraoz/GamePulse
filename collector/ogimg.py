@@ -86,7 +86,7 @@ def render(path, title, value, metric, rows=(), kicker="", foot=""):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     mark(img, 80, 64)
-    d.text((148, 72), "GamePulse", font=font(34), fill=INK)
+    d.text((148, 72), "Ludoradar", font=font(34), fill=INK)
     left_w = 600 if rows else 1040
     y = 170
     if kicker:
