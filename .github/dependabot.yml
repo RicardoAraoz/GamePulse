@@ -1,0 +1,7 @@
+# Revisa cada semana si hay versiones nuevas de las acciones de GitHub (están fijadas por SHA)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

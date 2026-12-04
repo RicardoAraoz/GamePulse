@@ -204,6 +204,8 @@ HEAD = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at 'sha256-Wle35vBIL9sHTTEr4idGoZK1qdTZLsGG/OJS0sBm5GQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://gamepulse.goatcounter.com; connect-src 'self' https://gamepulse.goatcounter.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>{title}</title>
   <meta name="description" content="{desc}">
   <link rel="canonical" href="{url}">
@@ -239,6 +241,11 @@ HEAD = """<!doctype html>
     </div>
   </header>
 """
+
+
+def ld_json(ld):
+    """JSON-LD seguro dentro de <script>: «<» como \\u003c para que ningún nombre pueda cerrar la etiqueta."""
+    return json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def head_html(title, desc, es_path, base, extra_head="", img=None):
@@ -490,7 +497,7 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
             {"@type": "ListItem", "position": 2, "name": T("Juegos", "Games"), "item": base + i18n.to_lang("juegos/")},
             {"@type": "ListItem", "position": 3, "name": name, "item": url}]},
     ]}
-    extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    extra = f'  <script type="application/ld+json">{ld_json(ld)}</script>\n'
     # sin indexar: páginas casi vacías, o en inglés con texto que solo existe en español (juegos que salieron antes de la versión en inglés)
     if not indexable(it) or (i18n.is_en() and not has_en(it)):
         extra += '  <meta name="robots" content="noindex, follow">\n'
@@ -575,7 +582,7 @@ def index_page(games, base, updated, updated_iso, gone=()):
             {"@type": "ListItem", "position": 1, "name": "GamePulse", "item": base + i18n.to_lang("")},
             {"@type": "ListItem", "position": 2, "name": T("Juegos", "Games"), "item": url}]},
     ]}
-    extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    extra = f'  <script type="application/ld+json">{ld_json(ld)}</script>\n'
     out = [head_html(title, desc, es_path, base, extra)]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}"><a href="{rel}">GamePulse</a> › <span>{T("Juegos", "Games")}</span></nav>\n')

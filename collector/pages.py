@@ -14,14 +14,14 @@ from datetime import date, datetime, timedelta, timezone
 
 import i18n
 import ogimg
-from games import clean, e, foot_html, head_html, norm, num
+from games import clean, e, foot_html, head_html, norm, num, ld_json
 from i18n import T, fdate
 
 UTC = timezone.utc
 
 
 def head(title, desc, es_path, base, ld, img=None, extra=""):
-    x = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n' + extra
+    x = f'  <script type="application/ld+json">{ld_json(ld)}</script>\n' + extra
     return head_html(title, desc, es_path, base, x, img)
 
 

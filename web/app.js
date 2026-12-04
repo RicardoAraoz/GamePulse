@@ -49,6 +49,8 @@
 
   // ---------- utilidades ----------
   const $ = (sel, root = document) => root.querySelector(sel);
+  // Solo enlaces https de datos externos (evita javascript: y similares)
+  const safeUrl = (u) => (/^https:\/\//i.test(String(u || "")) ? esc(u) : "");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function css() {
@@ -351,7 +353,7 @@
   function renderIos() {
     const io = state.interest && state.interest.ios;
     const fill = (list, el) => { $(el).innerHTML = (list || []).map((x, i) =>
-      `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.name)}">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</span><span class="tag">${esc(x.artist || "")}</span></li>`).join("")
+      `<li><span class="pos">${i + 1}</span><span class="nm" title="${esc(x.name)}">${safeUrl(x.url) ? `<a href="${safeUrl(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</span><span class="tag">${esc(x.artist || "")}</span></li>`).join("")
       || `<li class="empty"><span class="nm">${L("Sin datos todavía.", "No data yet.")}</span></li>`; };
     fill(io && io.free, "#iosFree"); fill(io && io.grossing, "#iosGross");
     if (io) $("#iosSub").textContent = L(`Top 10 de la App Store de México en la categoría Juegos. Captura de ${timeAgo(io.fetched_at)}.`,
@@ -616,7 +618,7 @@
     if (!e) { $("#epicFree").innerHTML = `<p class="sub">${L("Corre el recolector para traer la promoción de Epic.", "Run the collector to fetch the Epic promotion.")}</p>`; return; }
     const dm = new Intl.DateTimeFormat(LOC, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     const card = (label, list, when) => `<div class="epic"><div class="est-k">${label}</div>` +
-      (list.length ? list.map((g) => `<div class="epic-name">${g.url ? `<a href="${g.url}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(EN && g.name === "Juego sorpresa" ? "Mystery game" : g.name)}</div><div class="est-n">${when(g)}</div>`).join("")
+      (list.length ? list.map((g) => `<div class="epic-name">${safeUrl(g.url) ? `<a href="${safeUrl(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(EN && g.name === "Juego sorpresa" ? "Mystery game" : g.name)}</div><div class="est-n">${when(g)}</div>`).join("")
         : `<div class="est-n">${L("Sin promoción anunciada.", "No promotion announced.")}</div>`) + "</div>";
     $("#epicFree").innerHTML = card(L("Gratis ahora", "Free now"), e.current, (g) => L(`Hasta el ${dm.format(new Date(g.end))}`, `Until ${dm.format(new Date(g.end))}`)) +
       card(L("La próxima semana", "Next week"), e.upcoming, (g) => L(`Del ${dm.format(new Date(g.start))} al ${dm.format(new Date(g.end))}`, `From ${dm.format(new Date(g.start))} to ${dm.format(new Date(g.end))}`));
@@ -670,7 +672,7 @@
       const xi = state.xbox.most_popular.items;
       cols.push({ key: "xbox", platform: L("Tienda Xbox · Series X|S", "Xbox Store · Series X|S"), metric: L("Más populares ahora · EE.UU.", "Most popular now · US"), date: L(`Sin cifras · captura de ${timeAgo(state.xbox.generated_at)}`, `No figures · captured ${timeAgo(state.xbox.generated_at)}`),
         items: xi.slice(0, n).map((x) => ({ name: x.name, val: "" })), all: xi.map((x) => ({ name: x.name, pos: `#${x.rank}` })),
-        src: `<a href="${state.xbox.most_popular.url}" target="_blank" rel="noopener">xbox.com</a>` });
+        src: `<a href="${safeUrl(state.xbox.most_popular.url)}" target="_blank" rel="noopener">xbox.com</a>` });
     }
     if (state.nin) {
       ["switch2", "switch"].forEach((id) => {
