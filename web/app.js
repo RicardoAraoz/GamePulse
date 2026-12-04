@@ -33,6 +33,8 @@
     hwScope: "current",
     popCount: 10,
     psRegion: "us",
+    sellRegion: "global",
+    prices: null,
   };
   const charts = {};
 
@@ -115,6 +117,7 @@
   const ym = (s) => { const [y, m] = s.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
   const dLong = (iso) => D.format(new Date(iso + "T12:00:00"));
   const NC1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
+  const NC2 = new Intl.NumberFormat(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function renderKpis() {
     const box = $("#kpis");
@@ -218,6 +221,40 @@
     }, true);
   }
 
+  // ---------- B1. Consolas alineadas a su lanzamiento ----------
+  const LAUNCH_STYLE = { switch2: ["nintendo", "solid"], switch: ["nintendo", [5, 4]], ps5: ["sony", "solid"], ps4: ["sony", [5, 4]] };
+  function renderLaunch() {
+    const lc = state.plat && state.plat.launch_curves;
+    if (!lc) { emptyState("chartLaunch", L("Sin datos", "No data"), ""); return; }
+    const c = css();
+    $("#launchFoot").innerHTML = esc(L(lc.note, lc.note_en)) + " " + L("Fuentes", "Sources") + ": " +
+      [...new Map(lc.series.map((x) => [x.source_name, x.source]))].map(([n, u]) => [u, n]).map(([u, n]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(L(" y ", " and ")) + ".";
+    const ch = chart("chartLaunch");
+    ch.setOption({
+      animationDuration: 500,
+      grid: { left: 8, right: narrow() ? 16 : 112, top: 36, bottom: 24, containLabel: true },
+      legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 18, itemHeight: 3, textStyle: { color: c.ink2, fontFamily: c.font, fontSize: 12 } },
+      tooltip: { ...baseTooltip(c), trigger: "item", formatter: (p) => {
+        const x = lc.series[p.seriesIndex], pt = x.points[p.dataIndex];
+        return `<div style="font-weight:700;margin-bottom:4px">${esc(x.name)}</div>` +
+          tipRow(c.brand[LAUNCH_STYLE[x.id][0]], L(`Al ${dLong(pt[2])}`, `As of ${dLong(pt[2])}`), `${NC2.format(pt[1])} M`) +
+          tipRow(null, L("Meses a la venta", "Months on sale"), NC1.format(pt[0]));
+      } },
+      xAxis: { type: "value", min: 0, name: L("Meses desde el lanzamiento", "Months since launch"), nameLocation: "middle", nameGap: 26,
+        nameTextStyle: { color: c.ink3, fontFamily: c.font, fontSize: 11.5 }, interval: 12,
+        axisLabel: { color: c.ink3, fontFamily: c.font, fontSize: 11.5 }, axisLine: { lineStyle: { color: c.axis } }, axisTick: { show: false }, splitLine: { show: false } },
+      yAxis: valAxis(c, (v) => `${v} M`),
+      series: lc.series.map((x) => {
+        const [br, dash] = LAUNCH_STYLE[x.id] || ["steam", "solid"];
+        const last = x.points.at(-1);
+        return { name: x.name, type: "line", showSymbol: false, symbolSize: 8, smooth: 0.15, emphasis: { focus: "series" },
+          lineStyle: { width: 2, type: dash, color: c.brand[br] }, itemStyle: { color: c.brand[br], borderColor: c.surface, borderWidth: 2 },
+          endLabel: { show: !narrow(), color: c.ink2, fontFamily: c.font, fontSize: 11.5, backgroundColor: c.surface, padding: [2, 4], borderRadius: 4, offset: x.id === "switch2" ? [0, -14] : [0, 0], formatter: () => `${x.name.replace("Nintendo ", "").replace("PlayStation ", "PS")} ${NC1.format(last[1])} M` },
+          data: x.points.map((pt) => [pt[0], pt[1]]) };
+      }),
+    }, true);
+  }
+
   // ---------- B2. Xbox: ingresos ----------
   function quarterMonths(end) {
     const [y, m] = end.split("-").map(Number);
@@ -272,14 +309,35 @@
     : it.last_week_rank > it.rank ? `<span class="mv up">▲ ${it.last_week_rank - it.rank}</span>`
     : it.last_week_rank < it.rank ? `<span class="mv down">▼ ${it.rank - it.last_week_rank}</span>` : '<span class="mv">=</span>';
   function renderSellers() {
-    const t = state.stores && state.stores.steam_top_sellers;
+    const key = { global: "steam_top_sellers", us: "steam_top_sellers_us", es: "steam_top_sellers_es" }[state.sellRegion];
+    const t = state.stores && (state.stores[key] || state.stores.steam_top_sellers);
     if (!t) { $("#sellList").innerHTML = `<li><span></span><span class="nm">${L("Corre el recolector para traer los más vendidos de Steam.", "Run the collector to fetch Steam top sellers.")}</span><span></span></li>`; return; }
     const ini = new Date(t.week_start * 1000), fin = new Date((t.week_start + 6 * 86400) * 1000);
     const dm = new Intl.DateTimeFormat(LOC, { day: "numeric", month: "short", timeZone: "UTC" });
-    $("#sellSub").textContent = L(`Juegos que más dinero hicieron en Steam del ${dm.format(ini)} al ${dm.format(fin)} (EE.UU.), con su cambio frente a la semana anterior.`,
-      `Games that made the most money on Steam from ${dm.format(ini)} to ${dm.format(fin)} (US), with their change from the previous week.`);
+    const where = { global: L("en todo el mundo", "worldwide"), us: L("en EE.UU.", "in the US"), es: L("en España", "in Spain") }[state.sellRegion];
+    $("#sellSub").textContent = L(`Juegos que más dinero hicieron en Steam ${where} del ${dm.format(ini)} al ${dm.format(fin)}, con su cambio frente a la semana anterior.`,
+      `Games that made the most money on Steam ${where} from ${dm.format(ini)} to ${dm.format(fin)}, with their change from the previous week.`);
     $("#sellList").innerHTML = t.items.slice(0, 20).map((it) =>
       `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.name)}">${gl(it.name)}${it.free ? ` <span class="tag">${L("Gratis", "Free")}</span>` : ""}</span>${moveTag(it)}</li>`).join("");
+  }
+  function renderDeals() {
+    const p = state.prices, el = $("#dealList");
+    if (!el) return;
+    if (!p || !p.mx) { el.innerHTML = `<li><span></span><span class="nm">${L("Corre el recolector para traer los precios de Steam.", "Run the collector to fetch Steam prices.")}</span><span></span></li>`; return; }
+    // Pesos con «$» en español y «MX$» en inglés; dólares siempre como «US$» para no confundirlos.
+    const mxn = new Intl.NumberFormat(LOC, { style: "currency", currency: "MXN", currencyDisplay: EN ? "symbol" : "narrowSymbol" });
+    const n2 = new Intl.NumberFormat(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const usd = { format: (v) => `US$${n2.format(v)}` };
+    const us = (p.us && p.us.prices) || {};
+    const rows = Object.entries(p.mx.prices).filter(([, v]) => v[2] > 0)
+      .map(([a, v]) => ({ a, name: (p.names || {})[a], ini: v[0], fin: v[1], off: v[2], us: us[a] }))
+      .filter((r) => r.name).sort((x, y) => y.off - x.off || y.ini - x.ini).slice(0, 20);
+    $("#dealSub").textContent = L(`Juegos populares con descuento en Steam México, con su precio en pesos y en dólares. Precios de ${timeAgo(p.fetched_at)}.`,
+      `Popular games on sale in the Steam Mexico store, priced in pesos and US dollars. Prices from ${timeAgo(p.fetched_at)}.`);
+    el.innerHTML = rows.length ? rows.map((r) =>
+      `<li><span class="pos off">−${r.off}%</span><span class="nm" title="${esc(r.name)}">${gl(r.name)}</span>` +
+      `<span class="price"><s>${mxn.format(r.ini)}</s> <b>${mxn.format(r.fin)}</b>${r.us ? ` <span class="usd">(${usd.format(r.us[1])})</span>` : ""}</span></li>`).join("")
+      : `<li><span></span><span class="nm">${L("Hoy no hay descuentos en los juegos que sigue GamePulse.", "No discounts today on the games GamePulse tracks.")}</span><span></span></li>`;
   }
   const NODATE = () => `<span class="tag">${L("Sin fecha", "No date")}</span>`;
   const relTag = (txt) => !txt || /to be announced|coming soon/i.test(txt) ? NODATE() : `<span class="tag tag-soon">${esc(txt)}</span>`;
@@ -415,8 +473,9 @@
     }
     const c = css();
     const first = on.history[0][0];
-    $("#onlineSub").textContent = L(`Toda la plataforma, cada 30 minutos. Desde ${DT.format(new Date(first * 1000))} · pico reportado por Steam: ${NF.format(on.peak_72h)}`,
-      `The whole platform, every 30 minutes. Since ${DT.format(new Date(first * 1000))} · peak reported by Steam: ${NF.format(on.peak_72h)}`);
+    const top = on.history.reduce((m, p) => (p[1] > m[1] ? p : m), on.history[0]);
+    $("#onlineSub").textContent = L(`Toda la plataforma, cada 30 minutos. Desde ${DT.format(new Date(first * 1000))} · máximo registrado por GamePulse: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · pico reportado por Steam: ${NF.format(on.peak_72h)}`,
+      `The whole platform, every 30 minutes. Since ${DT.format(new Date(first * 1000))} · highest recorded by GamePulse: ${NF.format(top[1])} (${DT.format(new Date(top[0] * 1000))}) · peak reported by Steam: ${NF.format(on.peak_72h)}`);
     const ch = chart("chartOnline");
     ch.setOption({
       animationDuration: 500,
@@ -428,6 +487,9 @@
       yAxis: { ...valAxis(c, (v) => `${NC1.format(v / 1e6)} M`), scale: true },
       series: [{ type: "line", showSymbol: false, smooth: 0.2, lineStyle: { width: 2, color: c.brand.steam }, itemStyle: { color: c.brand.steam, borderColor: c.surface, borderWidth: 2 },
         areaStyle: { color: c.brand.steam, opacity: 0.08 },
+        markPoint: { symbol: "circle", symbolSize: 8, itemStyle: { color: c.brand.steam, borderColor: c.surface, borderWidth: 2 },
+          label: { show: true, position: "top", distance: 6, color: c.ink2, fontFamily: c.font, fontSize: 11.5, formatter: () => `${L("Máximo", "High")} ${NC1.format(top[1] / 1e6)} M` },
+          data: [{ coord: [top[0] * 1000, top[1]] }] },
         data: on.history.map(([t, v]) => [t * 1000, v]) }],
     }, true);
   }
@@ -675,6 +737,11 @@
       return `<table><thead><tr><th>${L("Trimestre", "Quarter")}</th><th>${L("Año fiscal de Microsoft", "Microsoft fiscal year")}</th><th class="num">${L("Cambio vs. año anterior", "Change vs. a year earlier")}</th><th class="num">${L("Tipo de cambio constante", "Constant currency")}</th><th>${L("Nota", "Note")}</th></tr></thead><tbody>` +
         state.plat.xbox.content_services_yoy.rows.map((r) => `<tr><td>${quarterMonths(r.end)}</td><td>${L(r.quarter, r.quarter.replace("AF", "FY").replace(" T", " Q"))}</td><td class="num">${pctTxt(r.pct)}</td><td class="num">${r.pct_cc == null ? "—" : pctTxt(r.pct_cc)}</td><td>${esc(tx(r, "note") || "")}</td></tr>`).join("") + "</tbody></table>";
     }
+    if (id === "chartLaunch") {
+      const lc = state.plat.launch_curves;
+      return `<table><thead><tr><th>${L("Consola", "Console")}</th><th>${L("Al", "As of")}</th><th class="num">${L("Meses a la venta", "Months on sale")}</th><th class="num">${L("Millones acumulados", "Cumulative millions")}</th></tr></thead><tbody>` +
+        lc.series.flatMap((x) => x.points.map((pt) => `<tr><td>${esc(x.name)}</td><td>${dLong(pt[2])}</td><td class="num">${NC1.format(pt[0])}</td><td class="num">${NC2.format(pt[1])}</td></tr>`)).join("") + "</tbody></table>";
+    }
     if (id === "chartPs5q") {
       return L(`<table><thead><tr><th>Año fiscal</th><th class="num">T1 abr–jun</th><th class="num">T2 jul–sep</th><th class="num">T3 oct–dic</th><th class="num">T4 ene–mar</th></tr></thead><tbody>`,
         `<table><thead><tr><th>Fiscal year</th><th class="num">Q1 Apr–Jun</th><th class="num">Q2 Jul–Sep</th><th class="num">Q3 Oct–Dec</th><th class="num">Q4 Jan–Mar</th></tr></thead><tbody>`) +
@@ -707,8 +774,9 @@
   // ---------- Render general ----------
   function renderAll() {
     renderKpis();
-    if (state.plat) { renderHw(); renderPs5q(); renderXbox(); }
+    if (state.plat) { renderHw(); renderPs5q(); renderLaunch(); renderXbox(); }
     if (state.stores) { renderSellers(); renderEpic(); }
+    if (state.prices) renderDeals();
     renderWish();
     renderBoard();
     if (state.steam) { renderOnline(); renderNow(); renderHist(); renderRank(); }
@@ -768,11 +836,11 @@
 
   async function loadPlatforms() {
     try {
-      const r = await fetch(`${ROOT}data/platforms.json`);
+      const r = await fetch(`${ROOT}data/platforms.json?d=${new Date().toISOString().slice(0, 10)}`);
       state.plat = await r.json();
-      renderKpis(); renderHw(); renderPs5q(); renderXbox(); renderBoard();
+      renderKpis(); renderHw(); renderPs5q(); renderLaunch(); renderXbox(); renderBoard();
     } catch (e) {
-      ["chartHw", "chartPs5q", "chartXbox"].forEach((id) => emptyState(id, L("Sin datos de plataformas", "No platform data"), L(" No se pudo leer data/platforms.json.", " Couldn't read data/platforms.json.")));
+      ["chartHw", "chartPs5q", "chartLaunch", "chartXbox"].forEach((id) => emptyState(id, L("Sin datos de plataformas", "No platform data"), L(" No se pudo leer data/platforms.json.", " Couldn't read data/platforms.json.")));
     }
   }
   async function loadXbox() {
@@ -793,6 +861,15 @@
     renderSellers(); renderWish(); renderEpic(); renderStale();
   }
 
+  async function loadPrices() {
+    try {
+      const r = await fetch(`${ROOT}data/prices.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      state.prices = await r.json();
+    } catch (e) { state.prices = null; }
+    renderDeals();
+  }
+
   // ---------- Eventos ----------
   document.addEventListener("click", (e) => {
     const segBtn = e.target.closest(".seg button");
@@ -808,6 +885,7 @@
         case "hwScope": state.hwScope = v; renderHw(); break;
         case "popCount": state.popCount = Number(v); renderBoard(); break;
         case "psRegion": state.psRegion = v; renderBoard(); break;
+        case "sellRegion": state.sellRegion = v; renderSellers(); break;
       }
       refreshOpenTables();
       return;
@@ -845,7 +923,7 @@
 
   function start() {
     if (!window.echarts) {
-      ["chartHw", "chartPs5q", "chartXbox", "chartOnline", "chartNow", "chartHist", "chartRank", "chartNin"].forEach((id) =>
+      ["chartHw", "chartPs5q", "chartLaunch", "chartXbox", "chartOnline", "chartNow", "chartHist", "chartRank", "chartNin"].forEach((id) =>
         emptyState(id, L("No cargó la librería de gráficas", "The chart library didn't load"), L(" Falta web/vendor/echarts-5.5.1.min.js.", " Missing web/vendor/echarts-5.5.1.min.js.")));
       return;
     }
@@ -855,6 +933,7 @@
     loadNin();
     loadXbox();
     loadStores();
+    loadPrices();
     loadGames();
     setInterval(() => { loadSteam(false); loadXbox(); loadStores(); }, 5 * 60 * 1000);
   }

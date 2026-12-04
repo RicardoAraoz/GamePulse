@@ -157,7 +157,7 @@
      "name": "¿Cuáles son los juegos más vendidos en Steam esta semana?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers."
+      "text": "Los cinco juegos con más ingresos en Steam en todo el mundo en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers."
      }
     },
     {
@@ -252,6 +252,7 @@
         <a href="#xbox">Xbox</a>
         <a href="#populares">Lo más popular</a>
         <a href="#vendidos">Más vendidos</a>
+        <a href="#ofertas">Ofertas</a>
         <a href="#deseados">Deseados</a>
         <a href="#nintendo">Nintendo</a>
         <a href="#steam">Steam</a>
@@ -320,6 +321,23 @@
       <div class="table-wrap" id="table-chartPs5q" hidden></div>
     </section>
 
+    <!-- B1. Consolas desde su lanzamiento -->
+    <section class="card" id="lanzamiento">
+      <header class="card-head">
+        <div>
+          <h2>Consolas vendidas desde su lanzamiento</h2>
+          <p class="sub">Millones de unidades acumuladas según los meses que llevaba cada consola a la venta: Switch 2 contra Switch y PS5 contra PS4 al mismo punto de su vida.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Nintendo y Sony</span>
+      </header>
+      <div class="chart" id="chartLaunch" role="img" aria-label="Líneas con las ventas acumuladas de Switch 2, Switch, PS5 y PS4 por meses desde su lanzamiento"></div>
+      <footer class="card-foot">
+        <span id="launchFoot">Ventas a tiendas (sell-in) al cierre de cada trimestre. Fuentes: <a href="https://www.nintendo.co.jp/ir/en/library/earnings/index.html" target="_blank" rel="noopener">Nintendo IR</a> y <a href="https://sonyinteractive.com/en/our-company/business-data-sales/" target="_blank" rel="noopener">Sony Interactive</a>.</span>
+        <button type="button" class="link-btn" data-table="chartLaunch">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartLaunch" hidden></div>
+    </section>
+
     <!-- B2. Xbox: ingresos -->
     <section class="card" id="xbox">
       <header class="card-head">
@@ -367,13 +385,35 @@
       <header class="card-head">
         <div>
           <h2>Lo más vendido esta semana en Steam</h2>
-          <p class="sub" id="sellSub">Juegos que más dinero hicieron en Steam en la semana (EE.UU.), con su cambio frente a la semana anterior.</p>
+          <p class="sub" id="sellSub">Juegos que más dinero hicieron en Steam en la semana en todo el mundo, con su cambio frente a la semana anterior.</p>
         </div>
         <span class="badge badge-real">Oficial · Steam</span>
       </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Región" data-control="sellRegion">
+          <button type="button" data-value="global" aria-pressed="true">Mundial</button>
+          <button type="button" data-value="us" aria-pressed="false">EE.UU.</button>
+          <button type="button" data-value="es" aria-pressed="false">España</button>
+        </div>
+      </div>
       <ol class="wish" id="sellList"></ol>
       <footer class="card-foot">
-        <span>Steam ordena por ingresos y no publica cifras. Los juegos gratuitos entran por lo que venden dentro del juego. Fuente: <a href="https://store.steampowered.com/charts/topsellers/US" target="_blank" rel="noopener">Steam · Top Sellers</a>.</span>
+        <span>Steam ordena por ingresos y no publica cifras. Los juegos gratuitos entran por lo que venden dentro del juego. Steam no publica esta lista para México. Fuente: <a href="https://store.steampowered.com/charts/topselling/global" target="_blank" rel="noopener">Steam · Top Sellers</a>.</span>
+      </footer>
+    </section>
+
+    <!-- C3. Ofertas en México -->
+    <section class="card" id="ofertas">
+      <header class="card-head">
+        <div>
+          <h2>Ofertas de Steam hoy en México</h2>
+          <p class="sub" id="dealSub">Juegos populares con descuento en la tienda de Steam México, con su precio en pesos y en dólares.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam</span>
+      </header>
+      <ol class="wish deals" id="dealList"></ol>
+      <footer class="card-foot">
+        <span>Solo incluye los juegos que sigue GamePulse (los más jugados, los más vendidos y los más deseados). Precio de lista y precio con descuento en MXN; entre paréntesis, el precio con descuento en la tienda de EE.UU. Fuente: <a href="https://store.steampowered.com/specials?cc=mx" target="_blank" rel="noopener">Steam · Ofertas</a>.</span>
       </footer>
     </section>
 
@@ -546,7 +586,7 @@
       <p class="sub">Actualizado el <time datetime="2026-12-04">4 de diciembre de 2026</time>. Las respuestas en texto de las gráficas de esta página, con su fuente.</p>
       <div class="qa"><h3>¿Cuántas personas están conectadas a Steam ahora?</h3><p>Steam tenía 34.9 millones de usuarios conectados el 4 de diciembre de 2026, con un pico de 39.1 millones en las 72 horas anteriores. Fuente: Steam (store.steampowered.com/charts).</p></div>
       <div class="qa"><h3>¿Cuál es el juego más jugado en Steam ahora?</h3><p>El juego más jugado en Steam el 4 de diciembre de 2026 era Counter-Strike 2, con 1,084,938 jugadores conectados. Le seguían Dota 2 (1,018,878), ROB RUN (371,045), PUBG: BATTLEGROUNDS (358,861), Bongo Cat (192,096). Fuente: Steam Web API (GetNumberOfCurrentPlayers).</p></div>
-      <div class="qa"><h3>¿Cuáles son los juegos más vendidos en Steam esta semana?</h3><p>Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers.</p></div>
+      <div class="qa"><h3>¿Cuáles son los juegos más vendidos en Steam esta semana?</h3><p>Los cinco juegos con más ingresos en Steam en todo el mundo en la semana más reciente fueron: Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers.</p></div>
       <div class="qa"><h3>¿Cuáles son los juegos más deseados en Steam?</h3><p>Los juegos con más listas de deseos en Steam son: Deadlock, Dear Passengers, Light No Fire, Fable, Blight: Survival. Fuente: Steam Top Wishlisted.</p></div>
       <div class="qa"><h3>¿Cuántas PS5 se han vendido?</h3><p>Sony reporta más de 100 millones de consolas PlayStation 5 vendidas en el mundo al 10 de noviembre de 2026. Fuente: Sony Interactive Entertainment.</p></div>
       <div class="qa"><h3>¿Cuántas Nintendo Switch se han vendido?</h3><p>Nintendo reporta 157.2 millones de consolas Nintendo Switch vendidas al 30 de septiembre de 2026. Nintendo Switch 2 suma 26.35 millones a la misma fecha. Fuente: Nintendo IR.</p></div>
@@ -586,7 +626,8 @@
             <tr><td>John Welfare (Install Base) y VGChartz</td><td>Consolas Xbox Series X|S vendidas</td><td>Irregular / semanal</td><td>Estimado</td><td>Sí, marcado «estimado»</td></tr>
             <tr><td>The Wall Street Journal (vía prensa)</td><td>Suscriptores de Game Pass (≈ 30 M, jul 2026, fuente anónima)</td><td>Ocasional</td><td>Reportado, no confirmado</td><td>Sí, marcado «estimado»</td></tr>
             <tr><td>Steam Top Wishlisted</td><td>Ranking de juegos más deseados</td><td>Cada corrida del recolector</td><td>Real, sin cifras</td><td>Sí</td></tr>
-            <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos, con el puesto de la semana anterior</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos (mundial, EE.UU. y España), con el puesto de la semana anterior; Steam no la publica para México</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Tienda de Steam (precios)</td><td>Precio y descuento en México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse</td><td>Cada 6 horas</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
             <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>

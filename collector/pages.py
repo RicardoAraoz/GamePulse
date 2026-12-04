@@ -167,8 +167,8 @@ def week_lede(w):
         parts.append(T(f"Steam llegó a {mill(w['online']['max'] / 1e6, 1)} de usuarios conectados al mismo tiempo",
                        f"Steam reached {mill(w['online']['max'] / 1e6, 1)} concurrent users"))
     if w.get("sellers"):
-        parts.append(T(f"el juego con más ingresos en Steam (EE.UU.) fue {w['sellers']['items'][0]}",
-                       f"the highest-grossing game on Steam (US) was {w['sellers']['items'][0]}"))
+        parts.append(T(f"el juego con más ingresos en Steam en todo el mundo fue {w['sellers']['items'][0]}",
+                       f"the highest-grossing game on Steam worldwide was {w['sellers']['items'][0]}"))
     txt = T(f"En la semana del {drange(mon, mon + timedelta(days=6))}, ", f"In the week of {drange(mon, mon + timedelta(days=6))}, ") + "; ".join(parts) + "."
     return txt[0].upper() + txt[1:]
 
@@ -252,7 +252,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
         o.append("      </tbody></table></div>\n    </section>\n")
     lists = []
     if w.get("sellers"):
-        lists.append((T("Más vendidos en Steam (EE.UU.)", "Top sellers on Steam (US)"), w["sellers"]["items"]))
+        lists.append((T("Más vendidos en Steam (mundial)", "Top sellers on Steam (worldwide)"), w["sellers"]["items"]))
     if w.get("wishlist"):
         lists.append((T("Más deseados en Steam", "Most wishlisted on Steam"), w["wishlist"]))
     if lists:

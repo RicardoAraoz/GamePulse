@@ -46,9 +46,23 @@ DETAILS_URL = "https://store.steampowered.com/api/appdetails?appids={}&filters=b
 STORE_CHARTS_URL = "https://store.steampowered.com/charts/"
 XBOX_BROWSE_URL = "https://www.xbox.com/en-US/games/browse?PlayWith=XboxSeriesX%7CS&orderby={}"
 XBOX_LISTS = {"most_popular": "MostPopular+desc", "most_wishlisted": "WishlistCountTotal+desc"}
-TOP_SELLERS_URL = ("https://api.steampowered.com/IStoreTopSellersService/GetWeeklyTopSellers/v1/?input_json="
-                   + urllib.parse.quote(json.dumps({"context": {"language": "english", "country_code": "US"},
-                                                    "page_start": 0, "page_count": 50})))
+TOP_SELLERS_API = "https://api.steampowered.com/IStoreTopSellersService/GetWeeklyTopSellers/v1/?input_json="
+
+
+def top_sellers_url(country=None):
+    """Más vendidos de la semana. El país va en el nivel superior: dentro de «context» Steam lo ignora y da la lista
+    mundial. Steam solo publica algunos países (EE.UU., España, Brasil…); México, Argentina, Chile y Colombia no."""
+    # Sin ningún país Steam responde vacío; con el país solo en «context» da la lista mundial.
+    body = {"context": {"language": "english", "country_code": country or "US"}, "page_start": 0, "page_count": 50}
+    if country:
+        body["country_code"] = country
+    return TOP_SELLERS_API + urllib.parse.quote(json.dumps(body))
+
+
+PRICES_URL = "https://store.steampowered.com/api/appdetails?appids={}&cc={}&filters=price_overview"
+PRICES_OUT_PATH = ROOT / "web" / "data" / "prices.json"
+PRICES_EVERY = 6 * 3600   # Steam cambia precios una vez al día; se revisan cada 6 h
+PRICE_COUNTRIES = ("mx", "us")
 WISHLIST_URL = ("https://store.steampowered.com/search/results/?query&start=0&count=50"
                 "&filter=popularwishlist&infinite=1&cc=us&l=english")
 EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
@@ -272,9 +286,9 @@ def collect_xbox(db):
     print(f"  Xbox: {len(payload['most_popular']['items'])} populares, {len(payload['most_wishlisted']['items'])} deseados")
 
 
-def collect_steam_top_sellers():
-    """Más vendidos de la semana en Steam (por ingresos, EE.UU.). API pública sin key."""
-    data = get_json(TOP_SELLERS_URL)
+def collect_steam_top_sellers(country=None):
+    """Más vendidos de la semana en Steam por ingresos (mundial, o del país pedido). API pública sin key."""
+    data = get_json(top_sellers_url(country))
     resp = (data or {}).get("response") or {}
     if not resp.get("ranks"):
         return None
@@ -342,6 +356,8 @@ def collect_stores():
     ts = int(time.time())
     out = {"generated_at": ts}
     for key, fn in (("steam_top_sellers", collect_steam_top_sellers),
+                    ("steam_top_sellers_us", lambda: collect_steam_top_sellers("US")),
+                    ("steam_top_sellers_es", lambda: collect_steam_top_sellers("ES")),
                     ("steam_wishlist", collect_steam_wishlist),
                     ("epic_free", collect_epic_free)):
         block = fn()
@@ -356,6 +372,47 @@ def collect_stores():
     print(f"  Tiendas: {len((out.get('steam_top_sellers') or {}).get('items', []))} más vendidos, "
           f"{len((out.get('steam_wishlist') or {}).get('items', []))} deseados, "
           f"{len((out.get('epic_free') or {}).get('current', []))} gratis en Epic")
+
+
+def collect_prices(appids, names=None):
+    """Precio y descuento en Steam México (MXN) y EE.UU. (USD) de los juegos que sigue GamePulse.
+    Endpoint público de la tienda; con filters=price_overview acepta varios juegos por llamada."""
+    try:
+        prev = json.loads(PRICES_OUT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        prev = {}
+    now = int(time.time())
+    if (now - prev.get("fetched_at", 0) < PRICES_EVERY and prev.get("names")
+            and set(map(str, appids)) <= set(prev.get("seen", []))):
+        return
+    out = {"fetched_at": now, "source": "https://store.steampowered.com/", "seen": sorted({str(a) for a in appids}),
+           "names": {str(a): n for a, n in (names or {}).items() if n}}
+    ok = 0
+    for cc in PRICE_COUNTRIES:
+        prices, free = {}, []
+        ids = sorted(set(appids))
+        for i in range(0, len(ids), 50):
+            data = get_json(PRICES_URL.format(",".join(map(str, ids[i:i + 50])), cc)) or {}
+            for a, v in data.items():
+                if not (v or {}).get("success"):
+                    continue
+                po = (v.get("data") or {}).get("price_overview") if isinstance(v.get("data"), dict) else None
+                if po:
+                    prices[a] = [po["initial"] / 100, po["final"] / 100, po.get("discount_percent", 0)]
+                else:
+                    free.append(a)   # sin precio: gratuito o sin venta en la región
+            time.sleep(1.5)
+        if prices:
+            ok += 1
+            out[cc] = {"currency": "MXN" if cc == "mx" else "USD", "prices": prices, "no_price": free}
+        elif cc in prev:
+            out[cc] = prev[cc]
+    if not ok:
+        problem("  ! precios de Steam: fallaron" + ("; se conserva el dato anterior" if prev else ""))
+        return
+    PRICES_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    mx = out.get("mx", {}).get("prices", {})
+    print(f"  Precios de Steam: {len(mx)} juegos en MXN, {sum(1 for p in mx.values() if p[2] > 0)} con descuento")
 
 
 def collect(db):
@@ -378,6 +435,16 @@ def collect(db):
     )
     appids = [r["appid"] for r in ranks]
     ensure_names(db, appids)
+    try:
+        st = json.loads(STORES_OUT_PATH.read_text(encoding="utf-8"))
+        items = [i for k in ("steam_top_sellers", "steam_top_sellers_us", "steam_top_sellers_es", "steam_wishlist")
+                 for i in (st.get(k) or {}).get("items", [])]
+    except (OSError, json.JSONDecodeError):
+        items = []
+    names = {i["appid"]: i.get("name") for i in items}
+    if appids:
+        names.update(dict(db.execute(f"SELECT appid, name FROM apps WHERE appid IN ({','.join('?' * len(appids))})", appids)))
+    collect_prices(appids + [i["appid"] for i in items], names)
 
     rows = []
     for appid in appids:
@@ -422,6 +489,8 @@ def export(db):
                GROUP BY appid"""
         )
     }
+    # pico de las últimas 24 h con las capturas de GamePulse
+    peak24 = dict(db.execute("SELECT appid, MAX(players) FROM snapshots WHERE ts > ? GROUP BY appid", (latest_ts - 86400,)))
     games = []
     for appid, rank, lw, peak, name in db.execute(
         """SELECT c.appid, c.rank, c.last_week_rank, c.peak_in_game, a.name
@@ -438,6 +507,7 @@ def export(db):
                 "last_week_rank": lw if lw and lw > 0 else None,  # Steam usa -1/0 para "nuevo"
                 "peak_today": peak,
                 "current": current.get(appid),
+                "peak_24h": peak24.get(appid),
                 "record": rec[0] if rec else None,
                 "record_ts": rec[1] if rec else None,
             }

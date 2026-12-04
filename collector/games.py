@@ -122,10 +122,10 @@ def collect_games(steam, stores, xbox, plat, nin, known=None):
                        f"up {prev - x['rank']} places" if prev > x["rank"] else
                        f"down {x['rank'] - prev} places" if prev < x["rank"] else "same place as the previous week")
             it["entries"].append({
-                "store": "Steam", "list": "Más vendidos de la semana (EE.UU.)", "pos": x["rank"],
+                "store": "Steam", "list": "Más vendidos de la semana (mundial)", "pos": x["rank"],
                 "detail": move + (" · gratuito, cuenta lo que vende dentro del juego" if x.get("free") else ""),
-                "when": f"semana del {fts(t['week_start'], 'es')}", "src": "https://store.steampowered.com/charts/topsellers/US",
-                "list_en": "Weekly top sellers (US)",
+                "when": f"semana del {fts(t['week_start'], 'es')}", "src": "https://store.steampowered.com/charts/topselling/global",
+                "list_en": "Weekly top sellers (worldwide)",
                 "detail_en": move_en + (" · free-to-play, counts in-game sales" if x.get("free") else ""),
                 "when_en": f"week of {fts(t['week_start'], 'en')}"})
     if stores and stores.get("steam_wishlist"):
@@ -279,12 +279,38 @@ def lower1(txt):
     return txt[0].lower() + txt[1:]
 
 
+STEAM_SINCE = None  # inicio del historial de GamePulse (timestamp); lo pone write_game_pages
+
+
+def since_txt():
+    return T(f"desde el {fts(STEAM_SINCE)}", f"since {fts(STEAM_SINCE)}") if STEAM_SINCE else ""
+
+
+def record_when(s):
+    """«4 de diciembre de 2026» o «4 de diciembre de 2026 · desde el 1 de diciembre de 2026» si el historial empezó antes."""
+    when = fts(s["record_ts"])
+    if STEAM_SINCE and fts(STEAM_SINCE) != when:
+        return when, since_txt()
+    return when, ""
+
+
+def new_record(s):
+    """El máximo histórico es distinto del pico de 24 h (si no, son el mismo dato y no se repite)."""
+    return bool(s.get("record") and s.get("record_ts") and s["record"] > (s.get("peak_24h") or 0))
+
+
 def kpis(it):
     tiles = []
     s = it["steam"]
     if s and s.get("current"):
         tiles.append(("steam", "Steam", f"{num(s['current'])}", T("Jugadores conectados ahora", "Players online now"),
                       T(f"Puesto {s['rank']} de los más jugados", f"Rank {s['rank']} among the most played")))
+        if s.get("peak_24h"):
+            tiles.append(("steam", "Steam", num(s["peak_24h"]), T("Pico de las últimas 24 h", "Peak in the last 24 h"),
+                          T("Capturas de GamePulse", "GamePulse snapshots")))
+        if new_record(s):
+            tiles.append(("steam", "Steam", num(s["record"]), T("Máximo registrado", "Highest recorded"),
+                          " · ".join(x for x in record_when(s) if x)))
     elif s:
         tiles.append(("steam", "Steam", f"#{s['rank']}", T("Más jugados en Steam", "Most played on Steam"),
                       T("Sin conteo público de jugadores en vivo", "No public live player count")))
@@ -307,6 +333,34 @@ def kpis(it):
     return tiles[:4]
 
 
+PRICES = {}  # web/data/prices.json; lo pone write_game_pages
+
+
+def money(v, cur):
+    txt = f"{v:,.2f}".replace(".00", "")
+    return f"${txt} MXN" if cur == "MXN" else f"US${txt}"
+
+
+def price_text(it):
+    """Precio en Steam México (y EE.UU.) con su descuento, si GamePulse lo tiene."""
+    a = str(it["appid"]) if it["appid"] else None
+    mx = ((PRICES.get("mx") or {}).get("prices") or {}).get(a) if a else None
+    if not mx or not PRICES.get("fetched_at"):
+        return []
+    us = ((PRICES.get("us") or {}).get("prices") or {}).get(a)
+    ini, fin, off = mx
+    when = fts(PRICES["fetched_at"])
+    if off > 0:
+        es = f"En Steam México cuesta {money(fin, 'MXN')} con {off}% de descuento (precio normal: {money(ini, 'MXN')})"
+        en = f"On Steam Mexico it costs {money(fin, 'MXN')} with a {off}% discount (regular price: {money(ini, 'MXN')})"
+    else:
+        es, en = f"En Steam México cuesta {money(fin, 'MXN')}", f"On Steam Mexico it costs {money(fin, 'MXN')}"
+    if us:
+        es += f"; en la tienda de EE.UU., {money(us[1], 'USD')}" + (f" (−{us[2]}%)" if us[2] else "")
+        en += f"; in the US store, {money(us[1], 'USD')}" + (f" (−{us[2]}%)" if us[2] else "")
+    return [T(f"{es}. Precio consultado el {when}.", f"{en}. Price checked on {when}.")]
+
+
 def facts_text(it):
     out = []
     s = it["steam"]
@@ -323,6 +377,7 @@ def facts_text(it):
         if s.get("peak_today"):
             out.append(T(f"Su pico reportado en el último corte diario de Steam fue de {num(s['peak_today'])} jugadores.",
                          f"Its reported peak in Steam's latest daily snapshot was {num(s['peak_today'])} players."))
+    out += price_text(it)
     for en in it["entries"]:
         if is_played(en):
             continue
@@ -367,6 +422,16 @@ def indexable(it):
 def answer(it, was=False):
     """La respuesta directa: el dato principal del juego en una frase que se entiende sola (en pasado si ya no está en las listas)."""
     name, s = it["name"], it["steam"]
+    if s and s.get("current") and not was and s.get("peak_24h"):
+        head = T(f"{name} tiene {num(s['current'])} jugadores conectados en Steam ahora y es el número {s['rank']} de los más jugados. ",
+                 f"{name} has {num(s['current'])} players online on Steam right now and is number {s['rank']} among the most played. ")
+        if new_record(s):
+            when = ", ".join(x for x in record_when(s) if x)
+            return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}; su máximo registrado por GamePulse es {num(s['record'])} ({when}).",
+                            f"In the last 24 hours it reached {num(s['peak_24h'])}; its highest count recorded by GamePulse is {num(s['record'])} ({when}).")
+        since = f" ({since_txt()})" if since_txt() else ""
+        return head + T(f"En las últimas 24 horas llegó a {num(s['peak_24h'])}, el máximo que GamePulse le ha registrado{since}.",
+                        f"In the last 24 hours it reached {num(s['peak_24h'])}, the highest GamePulse has recorded for it{since}.")
     if s and s.get("current"):
         return T(f"{name} {'tenía' if was else 'tiene'} {num(s['current'])} jugadores conectados en Steam y {'era' if was else 'es'} el número {s['rank']} "
                  "de los juegos más jugados de Steam.",
@@ -401,9 +466,17 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
         lead.append(T(f"{mill(nin['units'])} vendidas en {console_of(nin)}", f"{mill(nin['units'])} sold on {console_of(nin)}"))
     what = ([T("jugadores", "players")] if s and s.get("current") else []) + ([T("ventas", "sales")] if nin else []) + [T("ranking", "rankings")]
     title = f"{name}: {join_and(what)} {T('en', 'on')} {', '.join(stores)} | GamePulse"
+    if s and s.get("current") and not stale:
+        # formato de lo que más se busca: «jugadores de X hoy» / «X player count»
+        title = T(f"{name}: jugadores en Steam hoy, pico y récord | GamePulse", f"{name} player count today: Steam players, peak and record | GamePulse")
     desc = (T(f"{name} en datos oficiales: ", f"{name} in official data: ") + ("; ".join(lead) + "; " if lead else "") +
             T(f"su posición en los rankings de {', '.join(stores)}, con fuente y fecha.",
               f"its position in the {', '.join(stores)} rankings, with source and date."))[:300]
+    if s and s.get("current") and not stale and s.get("peak_24h"):
+        desc = T(f"¿Cuántos jugadores tiene {name}? {num(s['current'])} en Steam ahora, pico de {num(s['peak_24h'])} en 24 horas"
+                 + (f" y máximo registrado de {num(s['record'])}" if s.get("record") else "") + ". Datos oficiales de Steam con fecha e historial.",
+                 f"How many people play {name}? {num(s['current'])} on Steam right now, a 24-hour peak of {num(s['peak_24h'])}"
+                 + (f" and a recorded high of {num(s['record'])}" if s.get("record") else "") + ". Official Steam data with date and history.")
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebPage", "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": i18n.LANG,
          "dateModified": updated_iso, "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
@@ -449,7 +522,7 @@ def game_page(it, base, updated, related, updated_iso, img=None, stale=None):
         out.append("    </div>\n")
     if it["series"] and not stale:
         pts = it["series"]
-        out.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Jugadores en Steam", "Players on Steam")}</h2>'
+        out.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T(f"Historial de jugadores de {e(name)} en Steam", f"{e(name)} player count history on Steam")}</h2>'
                    f'<p class="sub">{T(f"Jugadores conectados en cada captura de GamePulse, desde el {fts(pts[0][0])}.", f"Players online in each GamePulse snapshot, since {fts(pts[0][0])}.")}</p></div>'
                    f'<span class="badge badge-real">{T("Oficial", "Official")} · Steam Web API</span></header>\n'
                    f'      <div class="chart" id="gameChart" role="img" aria-label="{T("Línea con los jugadores conectados en Steam a lo largo del tiempo", "Line with players online on Steam over time")}"></div>\n'
@@ -561,11 +634,13 @@ STALE_INDEX_DAYS = 180  # un juego que salió de las listas se sigue indexando e
 def write_game_pages(web, base, load, analytics="", state_dir=None):
     """Escribe las páginas de juegos en español (web/juego/) y en inglés (web/en/game/). Devuelve las rutas indexables
     en español; la misma ruta existe en inglés (i18n.to_lang)."""
-    global ANALYTICS
+    global ANALYTICS, STEAM_SINCE, PRICES
     ANALYTICS = analytics
     i18n.set_lang("es")
     steam, stores, xbox = load("steam.json"), load("stores.json"), load("xbox.json")
+    PRICES = load("prices.json") or {}
     plat, nin = load("platforms.json"), load("nintendo.json")
+    STEAM_SINCE = (steam or {}).get("history_since")
     updated_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     # Registro de todos los juegos que han tenido página, para no romper sus direcciones

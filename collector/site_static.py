@@ -132,9 +132,9 @@ def qa_pairs():
         t = stores["steam_top_sellers"]
         top = ", ".join(i["name"] for i in t["items"][:5])
         qa.append((T("¿Cuáles son los juegos más vendidos en Steam esta semana?", "What are the best-selling games on Steam this week?"),
-                   T(f"Los cinco juegos con más ingresos en Steam (EE.UU.) en la semana más reciente fueron: {top}. "
+                   T(f"Los cinco juegos con más ingresos en Steam en todo el mundo en la semana más reciente fueron: {top}. "
                      "Steam publica el orden, no las unidades vendidas. Fuente: Steam Top Sellers.",
-                     f"The five highest-grossing games on Steam (US) in the latest week were: {top}. "
+                     f"The five highest-grossing games on Steam worldwide in the latest week were: {top}. "
                      "Steam publishes the order, not units sold. Source: Steam Top Sellers.")))
     if stores and stores.get("steam_wishlist"):
         top = ", ".join(i["name"] for i in stores["steam_wishlist"]["items"][:5])
