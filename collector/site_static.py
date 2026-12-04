@@ -29,7 +29,7 @@ def site_url():
         try:
             url = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))["url"]
         except (OSError, KeyError, json.JSONDecodeError):
-            url = "https://TU-USUARIO.github.io/TelemetriaVideoJuegos/"
+            url = "https://TU-USUARIO.github.io/GamePulse/"
     return url.rstrip("/") + "/"
 
 

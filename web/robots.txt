@@ -21,4 +21,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://ricardoaraoz.github.io/TelemetriaVideoJuegos/sitemap.xml
+Sitemap: https://ricardoaraoz.github.io/GamePulse/sitemap.xml
