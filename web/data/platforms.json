@@ -176,7 +176,10 @@
       "as_of": "2026-09",
       "source": "https://gamesbeat.com/?p=338393",
       "source_name": "Reporte de Sony del 5 nov 2026 (vía GamesBeat)",
-      "note": "Cuentas de PS4 y PS5. 119 M un año antes."
+      "note": "Cuentas de PS4 y PS5. 119 M un año antes.",
+      "metric_en": "Monthly active users",
+      "source_name_en": "Sony report of Nov 5, 2026 (via GamesBeat)",
+      "note_en": "PS4 and PS5 accounts. 119 M a year earlier."
     }
   ],
   "sources": {
@@ -341,7 +344,8 @@
           "Fall Guys"
         ]
       }
-    ]
+    ],
+    "note_en": "Positions only: Sony does not publish download numbers."
   },
   "xbox": {
     "content_services_yoy": {
@@ -354,7 +358,8 @@
           "pct": 61,
           "pct_cc": null,
           "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087835/msft-ex99_1.htm",
-          "note": "Incluye 58 puntos por la compra de Activision"
+          "note": "Incluye 58 puntos por la compra de Activision",
+          "note_en": "Includes 58 points from the Activision acquisition"
         },
         {
           "quarter": "AF2025 T1",
@@ -362,7 +367,8 @@
           "pct": 61,
           "pct_cc": null,
           "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017024118955/msft-ex99_1.htm",
-          "note": "Incluye 53 puntos por la compra de Activision"
+          "note": "Incluye 53 puntos por la compra de Activision",
+          "note_en": "Includes 53 points from the Activision acquisition"
         },
         {
           "quarter": "AF2025 T2",
@@ -428,7 +434,9 @@
           "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm",
           "note": null
         }
-      ]
+      ],
+      "metric_en": "Change in Xbox content and services revenue vs. the same quarter a year earlier (%)",
+      "note_en": "Content and services: first- and third-party games, Game Pass and other services. Microsoft does not publish Xbox console sales in these releases."
     },
     "revenue_latest": {
       "quarter": "AF2027 T1",
@@ -436,7 +444,8 @@
       "usd_millions": 5379,
       "prev_usd_millions": 5508,
       "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm",
-      "note": "Fila «XBOX» de la tabla de ingresos por producto de Microsoft."
+      "note": "Fila «XBOX» de la tabla de ingresos por producto de Microsoft.",
+      "note_en": "The “XBOX” row of Microsoft's revenue by product table."
     },
     "estimates": {
       "game_pass": [
@@ -447,7 +456,8 @@
           "kind": "official",
           "who": "Microsoft (Xbox Podcast)",
           "note": "Último dato oficial. Incluye Game Pass Core.",
-          "url": "https://www.techradar.com/gaming/consoles-pc/xbox-game-pass-now-has-34-million-subscribers"
+          "url": "https://www.techradar.com/gaming/consoles-pc/xbox-game-pass-now-has-34-million-subscribers",
+          "note_en": "Latest official figure. Includes Game Pass Core."
         },
         {
           "value": 30,
@@ -456,13 +466,21 @@
           "kind": "reported",
           "who": "The Wall Street Journal (fuente anónima)",
           "note": "No confirmado por Microsoft.",
-          "url": "https://www.notebookcheck.net/Xbox-Game-Pass-has-30-million-subscribers-after-price-cut-well-short-of-77-mil-goal.1336022.0.html"
+          "url": "https://www.notebookcheck.net/Xbox-Game-Pass-has-30-million-subscribers-after-price-cut-well-short-of-77-mil-goal.1336022.0.html",
+          "who_en": "The Wall Street Journal (anonymous source)",
+          "note_en": "Not confirmed by Microsoft."
         }
       ],
       "users": {
         "value": null,
-        "note": "No hay una cifra pública reciente de usuarios activos de Xbox."
+        "note": "No hay una cifra pública reciente de usuarios activos de Xbox.",
+        "note_en": "There is no recent public figure for Xbox active users."
       }
     }
-  }
+  },
+  "hardware_notes_en": [
+    "Sony reports units shipped to stores (sell-in), including returned and refurbished products, and publishes them as “more than”.",
+    "Nintendo reports cumulative consolidated worldwide sales.",
+    "Microsoft does not publish Xbox Series X|S sales: its bar is an analyst estimate (range 36.8–37 M)."
+  ]
 }

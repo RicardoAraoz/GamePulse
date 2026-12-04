@@ -1,4 +1,4 @@
-"""Páginas de contenido de GamePulse que salen de los datos:
+"""Páginas de contenido de GamePulse que salen de los datos, en español y en inglés (/en/):
 
   - web/semana/<año>-w<semana>/  resumen de cada semana (lunes a domingo, UTC). La semana en curso
                                   se rehace cada hora; al cerrar queda fija en data/estado/semanas/.
@@ -6,49 +6,52 @@
   - web/comparar/<a>-vs-<b>/      consolas cara a cara, con fecha y fuente de cada cifra.
   - web/comparar/                 índice de comparaciones.
   - web/acerca/                   quién hace GamePulse y cómo se obtienen los datos.
+En inglés: web/en/week/, web/en/compare/, web/en/about/ (ver i18n.SEG).
 """
 import json
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
 
+import i18n
 import ogimg
-from games import FOOT, HEAD, clean, e, fdate, norm, num
+from games import clean, e, foot_html, head_html, norm, num
+from i18n import T, fdate
 
 UTC = timezone.utc
-ANALYTICS = ""
 
 
-def head(title, desc, url, base, rel, ld, img=None, extra=""):
-    x = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n' + extra + ANALYTICS
-    return HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=x, img=img or f"{base}og.png")
+def head(title, desc, es_path, base, ld, img=None, extra=""):
+    x = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n' + extra
+    return head_html(title, desc, es_path, base, x, img)
 
 
 def crumbs(rel, *items):
-    parts = [f'<a href="{rel}">GamePulse</a>'] + [f'<a href="{rel}{h}">{e(t)}</a>' if h else f"<span>{e(t)}</span>" for t, h in items]
-    return f'    <nav class="crumbs" aria-label="Ruta">{" › ".join(parts)}</nav>\n'
+    """items: (texto, ruta en español o None para la página actual)."""
+    parts = [f'<a href="{rel}">GamePulse</a>'] + [
+        f'<a href="{rel}{i18n.local(h)}">{e(t)}</a>' if h else f"<span>{e(t)}</span>" for t, h in items]
+    return f'    <nav class="crumbs" aria-label="{T("Ruta", "Breadcrumb")}">{" › ".join(parts)}</nav>\n'
 
 
-def ld_page(kind, url, base, title, desc, updated_iso, crumbs_list, **more):
+def ld_page(kind, es_path, base, title, desc, updated_iso, crumbs_list, **more):
+    """crumbs_list: [(nombre, ruta en español)]."""
+    url = base + i18n.to_lang(es_path)
     return {"@context": "https://schema.org", "@graph": [
-        {"@type": kind, "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": "es",
+        {"@type": kind, "@id": f"{url}#page", "url": url, "name": title, "description": desc, "inLanguage": i18n.LANG,
          "dateModified": updated_iso,
          "isPartOf": {"@type": "WebSite", "@id": f"{base}#site", "name": "GamePulse", "url": base},
          "publisher": {"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base}, **more},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(crumbs_list)]}]}
+            {"@type": "ListItem", "position": i + 1, "name": n, "item": base + i18n.to_lang(p)} for i, (n, p) in enumerate(crumbs_list)]}]}
 
 
-def write(web, path, page):
-    d = web / path
+def write(web, es_path, page):
+    d = web / i18n.to_lang(es_path)
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(page, encoding="utf-8")
 
 
 def mill(v, dec=2):
-    txt = f"{v:,.{dec}f}"
-    if "." in txt:
-        txt = txt.rstrip("0").rstrip(".")
-    return f"{txt} millones"
+    return i18n.mill(v, dec)
 
 
 def cut(txt, n=160):
@@ -58,18 +61,19 @@ def cut(txt, n=160):
     return txt[: txt.rfind(" ", 0, n - 1)].rstrip(",;:") + "…"
 
 
-SOURCES = [("Steam Charts", "https://store.steampowered.com/charts/"),
-           ("Steam Web API", "https://partner.steamgames.com/doc/webapi/ISteamUserStats"),
-           ("Tienda de Xbox", "https://www.xbox.com/en-US/games/browse"),
-           ("Epic Games Store", "https://store.epicgames.com/en-US/free-games"),
-           ("Nintendo IR", "https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html"),
-           ("Sony Interactive", "https://sonyinteractive.com/en/our-company/business-data-sales/"),
-           ("PlayStation Blog", "https://blog.playstation.com/"),
-           ("Microsoft (resultados en SEC EDGAR)", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019")]
+SOURCES = [("Steam Charts", "Steam Charts", "https://store.steampowered.com/charts/"),
+           ("Steam Web API", "Steam Web API", "https://partner.steamgames.com/doc/webapi/ISteamUserStats"),
+           ("Tienda de Xbox", "Xbox Store", "https://www.xbox.com/en-US/games/browse"),
+           ("Epic Games Store", "Epic Games Store", "https://store.epicgames.com/en-US/free-games"),
+           ("Nintendo IR", "Nintendo IR", "https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html"),
+           ("Sony Interactive", "Sony Interactive", "https://sonyinteractive.com/en/our-company/business-data-sales/"),
+           ("PlayStation Blog", "PlayStation Blog", "https://blog.playstation.com/"),
+           ("Microsoft (resultados en SEC EDGAR)", "Microsoft (earnings on SEC EDGAR)",
+            "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019")]
 
 
 def src_links(names):
-    return ", ".join(f'<a href="{u}" target="_blank" rel="noopener">{e(n)}</a>' for n, u in SOURCES if n in names)
+    return ", ".join(f'<a href="{u}" target="_blank" rel="noopener">{e(T(es, en))}</a>' for es, en, u in SOURCES if es in names)
 
 
 def dshort(d):
@@ -77,7 +81,12 @@ def dshort(d):
 
 
 def drange(a, b):
-    """«30 de noviembre al 6 de diciembre de 2026» (sin repetir el año ni el mes si coinciden)."""
+    """«30 de noviembre al 6 de diciembre de 2026» / «November 30 to December 6, 2026» (sin repetir año ni mes si coinciden)."""
+    if i18n.is_en():
+        if a.year == b.year and a.month == b.month:
+            return f"{i18n.MONTHS['en'][a.month - 1]} {a.day}–{b.day}, {b.year}"
+        fa = f"{i18n.MONTHS['en'][a.month - 1]} {a.day}" + ("" if a.year == b.year else f", {a.year}")
+        return f"{fa} to {dshort(b)}"
     fa, fb = dshort(a), dshort(b)
     if a.year == b.year:
         fa = fa.rsplit(" de ", 1)[0]
@@ -141,140 +150,160 @@ def compute_week(db, monday, stores):
     return out
 
 
+
+
+def week_num(code):
+    return int(code.split("-w")[1])
+
+
 def week_lede(w):
     mon = date.fromisoformat(w["monday"])
     parts = []
     if w["played"]:
         g = w["played"][0]
-        parts.append(f"el juego más jugado en Steam fue {g['name']}, con un pico de {num(g['peak'])} jugadores conectados")
+        parts.append(T(f"el juego más jugado en Steam fue {g['name']}, con un pico de {num(g['peak'])} jugadores conectados",
+                       f"the most played game on Steam was {g['name']}, with a peak of {num(g['peak'])} players online"))
     if w["online"].get("max"):
-        parts.append(f"Steam llegó a {mill(w['online']['max'] / 1e6, 1)} de usuarios conectados al mismo tiempo")
+        parts.append(T(f"Steam llegó a {mill(w['online']['max'] / 1e6, 1)} de usuarios conectados al mismo tiempo",
+                       f"Steam reached {mill(w['online']['max'] / 1e6, 1)} concurrent users"))
     if w.get("sellers"):
-        parts.append(f"el juego con más ingresos en Steam (EE.UU.) fue {w['sellers']['items'][0]}")
-    txt = f"En la semana del {drange(mon, mon + timedelta(days=6))}, " + "; ".join(parts) + "."
+        parts.append(T(f"el juego con más ingresos en Steam (EE.UU.) fue {w['sellers']['items'][0]}",
+                       f"the highest-grossing game on Steam (US) was {w['sellers']['items'][0]}"))
+    txt = T(f"En la semana del {drange(mon, mon + timedelta(days=6))}, ", f"In the week of {drange(mon, mon + timedelta(days=6))}, ") + "; ".join(parts) + "."
     return txt[0].upper() + txt[1:]
 
 
 def link_game(name, slugs, rel):
     slug = slugs.get(norm(name))
-    return f'<a href="{rel}juego/{slug}/">{e(name)}</a>' if slug else e(name)
+    return f'<a href="{rel}{i18n.seg("juego")}/{slug}/">{e(name)}</a>' if slug else e(name)
 
 
 def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, img):
-    rel = "../../"
-    url = f"{base}semana/{code}/"
+    es_path = f"semana/{code}/"
+    root, rel = i18n.rels(es_path)
+    W = i18n.seg("semana")
     mon = date.fromisoformat(w["monday"])
     sun = mon + timedelta(days=6)
-    title = f"Semana {int(code.split('-w')[1])} de {code[:4]}: lo más jugado y vendido | GamePulse"
+    title = T(f"Semana {week_num(code)} de {code[:4]}: lo más jugado y vendido | GamePulse",
+              f"Week {week_num(code)} of {code[:4]}: most played and best-selling | GamePulse")
     lede = week_lede(w)
     since = datetime.fromtimestamp(w["first"], UTC).date()
-    ld = ld_page("Article", url, base, title, lede, updated_iso,
-                 [("GamePulse", base), ("Resumen semanal", f"{base}semana/"), (f"Semana del {dshort(mon)}", url)],
-                 headline=f"Semana del {drange(mon, sun)} en los videojuegos",
+    wk = T(f"Semana del {dshort(mon)}", f"Week of {dshort(mon)}")
+    ld = ld_page("Article", es_path, base, title, cut(lede), updated_iso,
+                 [("GamePulse", ""), (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, es_path)],
+                 headline=T(f"Semana del {drange(mon, sun)} en los videojuegos", f"The week of {drange(mon, sun)} in video games"),
                  datePublished=(sun if closed else since).isoformat(),
                  author={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base}, image=img or f"{base}og.png")
-    o = [head(title, cut(lede), url, base, rel, ld, img)]
+    o = [head(title, cut(lede), es_path, base, ld, img)]
     o.append('  <main class="wrap game">\n')
-    o.append(crumbs(rel, ("Resumen semanal", "semana/"), (f"Semana del {dshort(mon)}", None)))
-    badge = "" if closed else ' <span class="badge">En curso · se actualiza cada hora</span>'
-    o.append(f'    <section class="game-hero">\n      <h1>Semana del {drange(mon, sun)}</h1>\n'
-             f'      <p class="lede">{e(lede)}</p>\n      <p class="game-links">{badge.strip()}</p>\n    </section>\n')
+    o.append(crumbs(rel, (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, None)))
+    badge = "" if closed else f'<span class="badge">{T("En curso · se actualiza cada hora", "In progress · updated every hour")}</span>'
+    o.append(f'    <section class="game-hero">\n      <h1>{T("Semana del", "Week of")} {drange(mon, sun)}</h1>\n'
+             f'      <p class="lede">{e(lede)}</p>\n      <p class="game-links">{badge}</p>\n    </section>\n')
     if since > mon:
-        o.append(f'    <p class="kpi-caveat">GamePulse empezó a registrar el {dshort(since)}; esta semana solo cubre desde ese día.</p>\n')
+        o.append('    <p class="kpi-caveat">' + T(f"GamePulse empezó a registrar el {dshort(since)}; esta semana solo cubre desde ese día.",
+                                                   f"GamePulse started tracking on {dshort(since)}; this week only covers from that day.") + "</p>\n")
     # Steam: más jugados
     if w["played"]:
-        o.append('    <section class="card">\n      <header class="card-head"><div><h2>Lo más jugado en Steam</h2>'
-                 '<p class="sub">Pico y promedio de jugadores conectados en las capturas de GamePulse durante la semana.</p></div>'
-                 '<span class="badge badge-real">Oficial · Steam Web API</span></header>\n'
-                 '      <div class="table-plain"><table><thead><tr><th class="num">#</th><th>Juego</th><th class="num">Pico</th>'
-                 '<th class="num">Promedio</th><th class="num">Vs. semana anterior</th></tr></thead><tbody>\n')
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Lo más jugado en Steam", "Most played on Steam")}</h2>'
+                 f'<p class="sub">{T("Pico y promedio de jugadores conectados en las capturas de GamePulse durante la semana.", "Peak and average players online in GamePulse snapshots during the week.")}</p></div>'
+                 f'<span class="badge badge-real">{T("Oficial", "Official")} · Steam Web API</span></header>\n'
+                 f'      <div class="table-plain"><table><thead><tr><th class="num">#</th><th>{T("Juego", "Game")}</th><th class="num">{T("Pico", "Peak")}</th>'
+                 f'<th class="num">{T("Promedio", "Average")}</th><th class="num">{T("Vs. semana anterior", "Vs. previous week")}</th></tr></thead><tbody>\n')
         for i, g in enumerate(w["played"], 1):
             ch = "—"
             if g.get("prev_avg"):
                 pct = (g["avg"] - g["prev_avg"]) / g["prev_avg"] * 100
-                ch = f"{pct:+.0f} %"
+                ch = f"{pct:+.0f} %" if not i18n.is_en() else f"{pct:+.0f}%"
             o.append(f'        <tr><td class="num">{i}</td><td>{link_game(g["name"], slugs, rel)}</td><td class="num">{num(g["peak"])}</td>'
                      f'<td class="num">{num(g["avg"])}</td><td class="num">{ch}</td></tr>\n')
         o.append("      </tbody></table></div>\n")
-        if w["online"].get("max"):
-            o.append(f'      <p class="sub">Usuarios conectados a Steam: máximo de {mill(w["online"]["max"] / 1e6, 1)}'
-                     + (f', promedio de {mill(w["online"]["avg"] / 1e6, 1)}' if w["online"].get("avg") else "") + ".</p>\n")
+        on = w["online"]
+        if on.get("max"):
+            o.append('      <p class="sub">' + T(f"Usuarios conectados a Steam: máximo de {mill(on['max'] / 1e6, 1)}"
+                                                 + (f", promedio de {mill(on['avg'] / 1e6, 1)}" if on.get("avg") else ""),
+                                                 f"Steam users online: maximum of {mill(on['max'] / 1e6, 1)}"
+                                                 + (f", average of {mill(on['avg'] / 1e6, 1)}" if on.get("avg") else "")) + ".</p>\n")
         o.append("    </section>\n")
     mv = w["movers"]
+    mdate = fdate(mv["date"]) if mv.get("date") else ""
     if mv.get("up") or mv.get("down"):
-        o.append('    <section class="card">\n      <header class="card-head"><div><h2>Quién subió y quién bajó en Steam</h2>'
-                 f'<p class="sub">Puesto en el ranking diario de Steam del {fdate(mv["date"])} contra el de una semana antes.</p></div></header>\n'
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Quién subió y quién bajó en Steam", "Who rose and who fell on Steam")}</h2>'
+                 f'<p class="sub">{T(f"Puesto en el ranking diario de Steam del {mdate} contra el de una semana antes.", f"Rank in Steam's daily chart of {mdate} versus a week earlier.")}</p></div></header>\n'
                  '      <div class="wish-cols">\n')
-        for key, label in (("up", "Subieron"), ("down", "Bajaron")):
+        for key, label in (("up", T("Subieron", "Rose")), ("down", T("Bajaron", "Fell"))):
             o.append(f'        <div><h3 class="col-title">{label}</h3><ol class="plain-list">\n')
             for x in mv.get(key, []):
-                o.append(f'          <li>{link_game(x["name"], slugs, rel)}: del {x["prev"]} al {x["rank"]}</li>\n')
+                pr, rk = x["prev"], x["rank"]
+                o.append(f'          <li>{link_game(x["name"], slugs, rel)}: {T(f"del {pr} al {rk}", f"from {pr} to {rk}")}</li>\n')
             o.append("        </ol></div>\n")
         o.append("      </div>\n")
         if mv.get("new"):
-            o.append("      <p class=\"sub\">Entraron al top 100: " + ", ".join(
+            o.append(f'      <p class="sub">{T("Entraron al top 100", "Entered the top 100")}: ' + ", ".join(
                 f'{link_game(x["name"], slugs, rel)} (#{x["rank"]})' for x in mv["new"]) + ".</p>\n")
         o.append("    </section>\n")
     if w.get("xbox", {}).get("top"):
-        o.append('    <section class="card">\n      <header class="card-head"><div><h2>Lo más popular en Xbox</h2>'
-                 '<p class="sub">Top 10 de la tienda de Xbox (Series X|S, EE.UU.) al cierre de la semana y su puesto al inicio.</p></div></header>\n'
-                 '      <div class="table-plain"><table><thead><tr><th class="num">#</th><th>Juego</th><th class="num">Al inicio</th></tr></thead><tbody>\n')
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Lo más popular en Xbox", "Most popular on Xbox")}</h2>'
+                 f'<p class="sub">{T("Top 10 de la tienda de Xbox (Series X|S, EE.UU.) al cierre de la semana y su puesto al inicio.", "Xbox Store top 10 (Series X|S, US) at the end of the week and its rank at the start.")}</p></div></header>\n'
+                 f'      <div class="table-plain"><table><thead><tr><th class="num">#</th><th>{T("Juego", "Game")}</th><th class="num">{T("Al inicio", "At the start")}</th></tr></thead><tbody>\n')
         for x in w["xbox"]["top"]:
             o.append(f'        <tr><td class="num">{x["rank"]}</td><td>{link_game(x["name"], slugs, rel)}</td>'
-                     f'<td class="num">{x["prev"] or "Nuevo"}</td></tr>\n')
+                     f'<td class="num">{x["prev"] or T("Nuevo", "New")}</td></tr>\n')
         o.append("      </tbody></table></div>\n    </section>\n")
     lists = []
     if w.get("sellers"):
-        lists.append(("Más vendidos en Steam (EE.UU.)", w["sellers"]["items"]))
+        lists.append((T("Más vendidos en Steam (EE.UU.)", "Top sellers on Steam (US)"), w["sellers"]["items"]))
     if w.get("wishlist"):
-        lists.append(("Más deseados en Steam", w["wishlist"]))
+        lists.append((T("Más deseados en Steam", "Most wishlisted on Steam"), w["wishlist"]))
     if lists:
-        o.append('    <section class="card">\n      <header class="card-head"><div><h2>Tiendas</h2>'
-                 '<p class="sub">Las listas que publica Steam, como estaban durante la semana. Steam da el orden, no las ventas.</p></div></header>\n'
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Tiendas", "Stores")}</h2>'
+                 f'<p class="sub">{T("Las listas que publica Steam, como estaban durante la semana. Steam da el orden, no las ventas.", "The lists Steam publishes, as they stood during the week. Steam gives the order, not sales.")}</p></div></header>\n'
                  '      <div class="wish-cols">\n')
         for label, items in lists:
             o.append(f'        <div><h3 class="col-title">{e(label)}</h3><ol class="plain-list">\n' +
                      "".join(f"          <li>{link_game(n, slugs, rel)}</li>\n" for n in items) + "        </ol></div>\n")
         o.append("      </div>\n")
         if w.get("epic"):
-            o.append('      <p class="sub">Gratis en Epic Games Store: ' + ", ".join(
-                f'{e(g["name"])} (hasta el {fdate(g["end"])})' for g in w["epic"]) + ".</p>\n")
+            o.append(f'      <p class="sub">{T("Gratis en Epic Games Store", "Free on the Epic Games Store")}: ' + ", ".join(
+                f'{e(g["name"])} ({T("hasta el", "until")} {fdate(g["end"])})' for g in w["epic"]) + ".</p>\n")
         o.append("    </section>\n")
     nav = []
     if prev_code:
-        nav.append(f'<a href="{rel}semana/{prev_code}/">‹ Semana anterior</a>')
-    nav.append(f'<a href="{rel}semana/">Todas las semanas</a>')
+        nav.append(f'<a href="{rel}{W}/{prev_code}/">‹ {T("Semana anterior", "Previous week")}</a>')
+    nav.append(f'<a href="{rel}{W}/">{T("Todas las semanas", "All weeks")}</a>')
     if next_code:
-        nav.append(f'<a href="{rel}semana/{next_code}/">Semana siguiente ›</a>')
-    o.append(f'    <p class="index-note">Fuentes: {src_links(["Steam Charts", "Steam Web API", "Tienda de Xbox", "Epic Games Store"])}. '
-             'Los picos y promedios son cuentas de GamePulse con sus capturas de cada hora.</p>\n')
+        nav.append(f'<a href="{rel}{W}/{next_code}/">{T("Semana siguiente", "Next week")} ›</a>')
+    o.append(f'    <p class="index-note">{T("Fuentes", "Sources")}: {src_links(["Steam Charts", "Steam Web API", "Tienda de Xbox", "Epic Games Store"])}. '
+             + T("Los picos y promedios son cuentas de GamePulse con sus capturas de cada hora.", "Peaks and averages are GamePulse calculations from its hourly snapshots.") + "</p>\n")
     o.append(f'    <p class="game-links">{" · ".join(nav)}</p>\n  </main>\n')
-    o.append(FOOT.format(rel=rel))
+    o.append(foot_html(es_path))
     return "".join(o)
 
 
 def weeks_index(weeks, base, updated_iso):
-    rel = "../"
-    url = f"{base}semana/"
-    title = "Resumen semanal de videojuegos: lo más jugado y vendido | GamePulse"
-    desc = "Cada semana, lo más jugado en Steam, quién subió y quién bajó, lo más popular en Xbox y lo más vendido y deseado, con datos oficiales."
-    ld = ld_page("CollectionPage", url, base, title, desc, updated_iso, [("GamePulse", base), ("Resumen semanal", url)])
-    o = [head(title, desc, url, base, rel, ld)]
-    o.append('  <main class="wrap game">\n' + crumbs(rel, ("Resumen semanal", None)))
-    o.append('    <section class="game-hero">\n      <h1>Resumen semanal</h1>\n'
-             '      <p class="lede">Qué se jugó y qué se vendió cada semana, de lunes a domingo, con los datos que publica cada plataforma.</p>\n    </section>\n')
-    o.append('    <section class="card">\n      <header class="card-head"><div><h2>Todas las semanas</h2></div></header>\n')
+    es_path = "semana/"
+    root, rel = i18n.rels(es_path)
+    W = i18n.seg("semana")
+    title = T("Resumen semanal de videojuegos: lo más jugado y vendido | GamePulse", "Weekly video game summary: most played and best-selling | GamePulse")
+    desc = T("Cada semana, lo más jugado en Steam, quién subió y quién bajó, lo más popular en Xbox y lo más vendido y deseado, con datos oficiales.",
+             "Every week, the most played on Steam, who rose and who fell, the most popular on Xbox and the best-selling and most wishlisted, with official data.")
+    ld = ld_page("CollectionPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Resumen semanal", "Weekly summary"), es_path)])
+    o = [head(title, desc, es_path, base, ld)]
+    o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Resumen semanal", "Weekly summary"), None)))
+    o.append(f'    <section class="game-hero">\n      <h1>{T("Resumen semanal", "Weekly summary")}</h1>\n'
+             f'      <p class="lede">{T("Qué se jugó y qué se vendió cada semana, de lunes a domingo, con los datos que publica cada plataforma.", "What was played and what sold each week, Monday to Sunday, with the data each platform publishes.")}</p>\n    </section>\n')
+    o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Todas las semanas", "All weeks")}</h2></div></header>\n')
     for code, w, closed in weeks:
         mon = date.fromisoformat(w["monday"])
-        tag = "" if closed else " · en curso"
-        o.append(f'      <div class="qa"><h3><a href="{rel}semana/{code}/">Semana del {drange(mon, mon + timedelta(days=6))}</a>{tag}</h3>'
+        tag = "" if closed else T(" · en curso", " · in progress")
+        o.append(f'      <div class="qa"><h3><a href="{rel}{W}/{code}/">{T("Semana del", "Week of")} {drange(mon, mon + timedelta(days=6))}</a>{tag}</h3>'
                  f'<p>{e(week_lede(w))}</p></div>\n')
-    o.append("    </section>\n  </main>\n" + FOOT.format(rel=rel))
+    o.append("    </section>\n  </main>\n" + foot_html(es_path))
     return "".join(o)
 
 
 def write_weeks(web, base, db_path, stores, slugs, state_dir, now):
-    """Rehace la semana en curso (y la guarda) y publica todas las semanas guardadas."""
+    """Rehace la semana en curso (y la guarda) una vez, y publica todas las semanas guardadas en los dos idiomas."""
     sdir = state_dir / "semanas"
     sdir.mkdir(parents=True, exist_ok=True)
     today = now.date()
@@ -293,29 +322,34 @@ def write_weeks(web, base, db_path, stores, slugs, state_dir, now):
                     (sdir / f"{pcode}.json").write_text(json.dumps(pw, ensure_ascii=False), encoding="utf-8")
         finally:
             db.close()
-    files = sorted(sdir.glob("*.json"))
     weeks = []
-    for f in files:
+    for f in sorted(sdir.glob("*.json")):
         w = json.loads(f.read_text(encoding="utf-8"))
         weeks.append((f.stem, w, date.fromisoformat(w["monday"]) + timedelta(days=7) <= today))
-    out = web / "semana"
     updated_iso = today.isoformat()
     paths = []
-    for i, (c, w, closed) in enumerate(weeks):
-        prev_c = weeks[i - 1][0] if i > 0 else None
-        next_c = weeks[i + 1][0] if i + 1 < len(weeks) else None
-        img = None
-        if ogimg.available():
-            mon = date.fromisoformat(w["monday"])
-            g = w["played"][0] if w["played"] else None
-            rows = [("steam", "Steam", f"#{j} {x['name'][:18]}") for j, x in enumerate(w["played"][1:4], 2)]
-            if ogimg.render(out / c / "og.png", f"Semana del {dshort(mon)}", f"{num(g['peak'])}" if g else "",
-                            f"jugadores en {g['name']}, lo más jugado en Steam" if g else "", rows=rows,
-                            kicker="Resumen semanal", foot=f"Datos oficiales · {drange(mon, mon + timedelta(days=6))}"):
-                img = f"{base}semana/{c}/og.png"
-        write(web, f"semana/{c}", week_page(c, w, base, slugs, closed, prev_c, next_c, updated_iso, img))
-        paths.append(f"semana/{c}/")
-    write(web, "semana", weeks_index(list(reversed(weeks)), base, updated_iso))
+    for lang in ("es", "en"):
+        i18n.set_lang(lang)
+        for i, (c, w, closed) in enumerate(weeks):
+            prev_c = weeks[i - 1][0] if i > 0 else None
+            next_c = weeks[i + 1][0] if i + 1 < len(weeks) else None
+            es_path = f"semana/{c}/"
+            img = None
+            if ogimg.available():
+                mon = date.fromisoformat(w["monday"])
+                g = w["played"][0] if w["played"] else None
+                rows = [("steam", "Steam", f"#{j} {x['name'][:18]}") for j, x in enumerate(w["played"][1:4], 2)]
+                if ogimg.render(web / i18n.to_lang(es_path) / "og.png", T(f"Semana del {dshort(mon)}", f"Week of {dshort(mon)}"),
+                                f"{num(g['peak'])}" if g else "",
+                                T(f"jugadores en {g['name']}, lo más jugado en Steam", f"players in {g['name']}, most played on Steam") if g else "",
+                                rows=rows, kicker=T("Resumen semanal", "Weekly summary"),
+                                foot=T("Datos oficiales · ", "Official data · ") + drange(mon, mon + timedelta(days=6))):
+                    img = f"{base}{i18n.to_lang(es_path)}og.png"
+            write(web, es_path, week_page(c, w, base, slugs, closed, prev_c, next_c, updated_iso, img))
+            if lang == "es":
+                paths.append(es_path)
+        write(web, "semana/", weeks_index(list(reversed(weeks)), base, updated_iso))
+    i18n.set_lang("es")
     return ["semana/"] + paths
 
 
@@ -331,76 +365,91 @@ def months_between(a, b):
 
 
 def short(h):
-    return h.get("label") or f"{h['units']:,.2f}".rstrip("0").rstrip(".") + " M"
+    lab = h.get("label")
+    if lab and i18n.is_en():
+        lab = lab.replace("Más de", "More than").replace("(estimado)", "(estimate)")
+    return lab or f"{h['units']:,.2f}".rstrip("0").rstrip(".") + " M"
 
 
 def hw_val(h):
     if h.get("estimate"):
-        return f"≈ {mill(h['units'])} (estimado)"
-    return f"más de {mill(h['units'])}" if h.get("approx") else mill(h["units"])
+        return f"≈ {mill(h['units'])} " + T("(estimado)", "(estimate)")
+    return T(f"más de {mill(h['units'])}", f"more than {mill(h['units'])}") if h.get("approx") else mill(h["units"])
 
 
 def compare_page(a, b, plat, base, updated_iso, img):
-    rel = "../../"
     slug = f"{SLUG[a['id']]}-vs-{SLUG[b['id']]}"
-    url = f"{base}comparar/{slug}/"
-    title = f"{a['name']} vs {b['name']}: consolas vendidas | GamePulse"
+    es_path = f"comparar/{slug}/"
+    root, rel = i18n.rels(es_path)
+    C = i18n.seg("comparar")
+    title = T(f"{a['name']} vs {b['name']}: consolas vendidas | GamePulse", f"{a['name']} vs {b['name']}: consoles sold | GamePulse")
     rows = []
     for h in (a, b):
         launch, asof = date.fromisoformat(h["launch"]), date.fromisoformat(h["as_of"])
         m = months_between(launch, asof)
         rows.append((h, launch, asof, m, h["units"] / m if m > 0 else None))
     (ha, la, aa, ma, ra), (hb, lb, ab, mb, rb) = rows
-    lead = (f"{ha['name']} lleva {hw_val(ha)} de consolas vendidas (al {fdate(ha['as_of'])}) y "
-            f"{hb['name']} lleva {hw_val(hb)} (al {fdate(hb['as_of'])}).")
+    lead = T(f"{ha['name']} lleva {hw_val(ha)} de consolas vendidas (al {fdate(ha['as_of'])}) y "
+             f"{hb['name']} lleva {hw_val(hb)} (al {fdate(hb['as_of'])}).",
+             f"{ha['name']} has sold {hw_val(ha)} consoles (as of {fdate(ha['as_of'])}) and "
+             f"{hb['name']} has sold {hw_val(hb)} (as of {fdate(hb['as_of'])}).")
     if ra and rb:
         faster = ha if ra > rb else hb
-        lead += (f" Como salieron en fechas distintas ({ha['name']} en {fdate(ha['launch'][:7])} y {hb['name']} en {fdate(hb['launch'][:7])}), "
-                 f"lo justo es comparar el ritmo: {ha['name']} promedia {ra:.2f} millones al mes desde su lanzamiento y "
-                 f"{hb['name']} {rb:.2f} millones; va más rápido {faster['name']}.")
+        lead += T(f" Como salieron en fechas distintas ({ha['name']} en {fdate(ha['launch'][:7])} y {hb['name']} en {fdate(hb['launch'][:7])}), "
+                  f"lo justo es comparar el ritmo: {ha['name']} promedia {ra:.2f} millones al mes desde su lanzamiento y "
+                  f"{hb['name']} {rb:.2f} millones; va más rápido {faster['name']}.",
+                  f" Since they launched at different times ({ha['name']} in {fdate(ha['launch'][:7])} and {hb['name']} in {fdate(hb['launch'][:7])}), "
+                  f"the fair comparison is the pace: {ha['name']} averages {ra:.2f} million a month since launch and "
+                  f"{hb['name']} {rb:.2f} million; {faster['name']} is selling faster.")
     desc = cut(lead)
-    ld = ld_page("WebPage", url, base, title, desc, updated_iso,
-                 [("GamePulse", base), ("Comparar", f"{base}comparar/"), (f"{a['name']} vs {b['name']}", url)])
-    o = [head(title, desc, url, base, rel, ld, img)]
-    o.append('  <main class="wrap game">\n' + crumbs(rel, ("Comparar", "comparar/"), (f"{a['name']} vs {b['name']}", None)))
+    ld = ld_page("WebPage", es_path, base, title, desc, updated_iso,
+                 [("GamePulse", ""), (T("Comparar", "Compare"), "comparar/"), (f"{a['name']} vs {b['name']}", es_path)])
+    o = [head(title, desc, es_path, base, ld, img)]
+    o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Comparar", "Compare"), "comparar/"), (f"{a['name']} vs {b['name']}", None)))
     o.append(f'    <section class="game-hero">\n      <h1>{e(a["name"])} vs {e(b["name"])}</h1>\n      <p class="lede">{e(lead)}</p>\n    </section>\n')
     o.append('    <div class="kpis game-kpis">\n')
     for h, launch, asof, m, rate in rows:
         o.append(f'      <div class="kpi" data-brand="{BR[h["company"]]}"><div class="kpi-platform">{e(h["name"])}</div>'
                  f'<div class="kpi-value">{e(short(h))}</div>'
-                 f'<div class="kpi-metric">Consolas vendidas</div><div class="kpi-note">al {fdate(h["as_of"])}'
-                 + (" · estimado de analistas" if h.get("estimate") else "") + "</div></div>\n")
+                 f'<div class="kpi-metric">{T("Consolas vendidas", "Consoles sold")}</div><div class="kpi-note">{T("al", "as of")} {fdate(h["as_of"])}'
+                 + (T(" · estimado de analistas", " · analyst estimate") if h.get("estimate") else "") + "</div></div>\n")
     o.append("    </div>\n")
-    o.append('    <section class="card">\n      <header class="card-head"><div><h2>Cara a cara</h2>'
-             '<p class="sub">Cifras acumuladas en el mundo desde el lanzamiento.</p></div></header>\n'
-             '      <div class="table-plain"><table><thead><tr><th>Dato</th>'
+    o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Cara a cara", "Head to head")}</h2>'
+             f'<p class="sub">{T("Cifras acumuladas en el mundo desde el lanzamiento.", "Cumulative worldwide figures since launch.")}</p></div></header>\n'
+             f'      <div class="table-plain"><table><thead><tr><th>{T("Dato", "Figure")}</th>'
              f'<th>{e(ha["name"])}</th><th>{e(hb["name"])}</th></tr></thead><tbody>\n')
+
     def tr(label, va, vb):
         o.append(f"        <tr><td>{label}</td><td>{va}</td><td>{vb}</td></tr>\n")
-    tr("Empresa", e(ha["company"]), e(hb["company"]))
-    tr("Consolas vendidas", e(hw_val(ha)), e(hw_val(hb)))
-    tr("Fecha del dato", fdate(ha["as_of"]), fdate(hb["as_of"]))
-    tr("Lanzamiento", fdate(ha["launch"]), fdate(hb["launch"]))
-    tr("Meses a la venta (a la fecha del dato)", f"{ma:.0f}", f"{mb:.0f}")
-    tr("Promedio por mes", f"{ra:.2f} millones" if ra else "—", f"{rb:.2f} millones" if rb else "—")
-    tr("Tipo de dato", "Estimado de analistas" if ha.get("estimate") else "Oficial", "Estimado de analistas" if hb.get("estimate") else "Oficial")
+    kind = lambda h: T("Estimado de analistas", "Analyst estimate") if h.get("estimate") else T("Oficial", "Official")
+    tr(T("Empresa", "Company"), e(ha["company"]), e(hb["company"]))
+    tr(T("Consolas vendidas", "Consoles sold"), e(hw_val(ha)), e(hw_val(hb)))
+    tr(T("Fecha del dato", "Data date"), fdate(ha["as_of"]), fdate(hb["as_of"]))
+    tr(T("Lanzamiento", "Launch"), fdate(ha["launch"]), fdate(hb["launch"]))
+    tr(T("Meses a la venta (a la fecha del dato)", "Months on sale (as of the data date)"), f"{ma:.0f}", f"{mb:.0f}")
+    tr(T("Promedio por mes", "Average per month"), f"{ra:.2f} {T('millones', 'million')}" if ra else "—",
+       f"{rb:.2f} {T('millones', 'million')}" if rb else "—")
+    tr(T("Tipo de dato", "Data type"), kind(ha), kind(hb))
     o.append("      </tbody></table></div>\n")
     notes = []
     src = plat.get("sources", {})
     for h in (ha, hb):
         if h["company"] == "Nintendo":
-            notes.append(f'{e(h["name"])}: <a href="{src.get("nintendo_hw")}" target="_blank" rel="noopener">Nintendo IR</a>, ventas mundiales acumuladas.')
+            notes.append(f'{e(h["name"])}: <a href="{src.get("nintendo_hw")}" target="_blank" rel="noopener">Nintendo IR</a>, '
+                         + T("ventas mundiales acumuladas.", "cumulative worldwide sales."))
         elif h["company"] == "Sony":
-            notes.append(f'{e(h["name"])}: <a href="{src.get("sony_hw")}" target="_blank" rel="noopener">Sony Interactive</a>, unidades enviadas a tiendas (sell-in), publicadas como «más de».')
+            notes.append(f'{e(h["name"])}: <a href="{src.get("sony_hw")}" target="_blank" rel="noopener">Sony Interactive</a>, '
+                         + T("unidades enviadas a tiendas (sell-in), publicadas como «más de».", "units shipped to stores (sell-in), published as “more than”."))
         elif h.get("estimate_sources"):
-            notes.append(f'{e(h["name"])}: Microsoft no publica ventas; estimado de ' + " y ".join(
+            notes.append(f'{e(h["name"])}: ' + T("Microsoft no publica ventas; estimado de ", "Microsoft doesn't publish sales; estimate from ") + T(" y ", " and ").join(
                 f'<a href="{e(x["url"])}" target="_blank" rel="noopener">{e(x["who"])}</a> ({e(x["value"])})' for x in h["estimate_sources"]) + ".")
-    o.append('      <footer class="card-foot"><span>Fuentes: ' + " ".join(notes) +
-             " El promedio por mes es una cuenta de GamePulse: consolas vendidas entre los meses desde el lanzamiento.</span></footer>\n    </section>\n")
-    others = [f'<a href="{rel}comparar/{SLUG[x]}-vs-{SLUG[y]}/">{e(n1)} vs {e(n2)}</a>' for x, y, n1, n2 in OTHER if (x, y) != (a["id"], b["id"])]
-    o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>Otras comparaciones</h2></div></header>\n'
+    o.append(f'      <footer class="card-foot"><span>{T("Fuentes", "Sources")}: ' + " ".join(notes) +
+             T(" El promedio por mes es una cuenta de GamePulse: consolas vendidas entre los meses desde el lanzamiento.",
+               " The monthly average is a GamePulse calculation: consoles sold divided by months since launch.") + "</span></footer>\n    </section>\n")
+    others = [f'<a href="{rel}{C}/{SLUG[x]}-vs-{SLUG[y]}/">{e(n1)} vs {e(n2)}</a>' for x, y, n1, n2 in OTHER if (x, y) != (a["id"], b["id"])]
+    o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Otras comparaciones", "Other comparisons")}</h2></div></header>\n'
              f'      <ul class="related">' + "".join(f"<li>{x}</li>" for x in others) + "</ul>\n    </section>\n  </main>\n")
-    o.append(FOOT.format(rel=rel))
+    o.append(foot_html(es_path))
     return slug, "".join(o), lead
 
 
@@ -411,91 +460,130 @@ def write_compare(web, base, plat, updated_iso):
     hw = {h["id"]: h for h in (plat or {}).get("hardware", []) if h.get("launch")}
     pairs = [(a, b) for a, b in PAIRS if a in hw and b in hw]
     OTHER[:] = [(a, b, hw[a]["name"], hw[b]["name"]) for a, b in pairs]
-    rel = "../"
-    items, paths = [], []
-    for a, b in pairs:
-        ha, hb = hw[a], hw[b]
-        slug = f"{SLUG[a]}-vs-{SLUG[b]}"
-        img = None
-        if ogimg.available():
-            rows = [(BR[h["company"]], h["name"][:20], short(h)) for h in (ha, hb)]
-            if ogimg.render(web / "comparar" / slug / "og.png", f"{ha['name']} vs {hb['name']}", "", "Consolas vendidas en el mundo, con fecha y fuente",
-                            rows=rows, kicker="Comparación", foot=f"Datos oficiales · actualizado {fdate(updated_iso)}"):
-                img = f"{base}comparar/{slug}/og.png"
-        slug, page, lead = compare_page(ha, hb, plat, base, updated_iso, img)
-        write(web, f"comparar/{slug}", page)
-        items.append((slug, ha, hb, lead))
-        paths.append(f"comparar/{slug}/")
-    url = f"{base}comparar/"
-    title = "Comparar consolas: PS5, Switch 2, Xbox Series y más | GamePulse"
-    desc = "Consolas cara a cara: cuántas ha vendido cada una, desde cuándo y a qué ritmo, con la fuente oficial de cada cifra."
-    ld = ld_page("CollectionPage", url, base, title, desc, updated_iso, [("GamePulse", base), ("Comparar", url)])
-    o = [head(title, desc, url, base, rel, ld)]
-    o.append('  <main class="wrap game">\n' + crumbs(rel, ("Comparar", None)))
-    o.append('    <section class="game-hero">\n      <h1>Comparar consolas</h1>\n'
-             f'      <p class="lede">{e(desc)}</p>\n    </section>\n')
-    o.append('    <section class="card">\n      <header class="card-head"><div><h2>Comparaciones</h2></div></header>\n')
-    for slug, ha, hb, lead in items:
-        o.append(f'      <div class="qa"><h3><a href="{rel}comparar/{slug}/">{e(ha["name"])} vs {e(hb["name"])}</a></h3><p>{e(lead)}</p></div>\n')
-    o.append("    </section>\n  </main>\n" + FOOT.format(rel=rel))
-    write(web, "comparar", "".join(o))
+    paths = []
+    for lang in ("es", "en"):
+        i18n.set_lang(lang)
+        es_idx = "comparar/"
+        root, rel = i18n.rels(es_idx)
+        C = i18n.seg("comparar")
+        items = []
+        for a, b in pairs:
+            ha, hb = hw[a], hw[b]
+            slug = f"{SLUG[a]}-vs-{SLUG[b]}"
+            es_path = f"comparar/{slug}/"
+            img = None
+            if ogimg.available():
+                rows = [(BR[h["company"]], h["name"][:20], short(h)) for h in (ha, hb)]
+                if ogimg.render(web / i18n.to_lang(es_path) / "og.png", f"{ha['name']} vs {hb['name']}", "",
+                                T("Consolas vendidas en el mundo, con fecha y fuente", "Consoles sold worldwide, with date and source"),
+                                rows=rows, kicker=T("Comparación", "Comparison"),
+                                foot=T(f"Datos oficiales · actualizado {fdate(updated_iso)}", f"Official data · updated {fdate(updated_iso)}")):
+                    img = f"{base}{i18n.to_lang(es_path)}og.png"
+            slug, page, lead = compare_page(ha, hb, plat, base, updated_iso, img)
+            write(web, es_path, page)
+            items.append((slug, ha, hb, lead))
+            if lang == "es":
+                paths.append(es_path)
+        title = T("Comparar consolas: PS5, Switch 2, Xbox Series y más | GamePulse", "Compare consoles: PS5, Switch 2, Xbox Series and more | GamePulse")
+        desc = T("Consolas cara a cara: cuántas ha vendido cada una, desde cuándo y a qué ritmo, con la fuente oficial de cada cifra.",
+                 "Consoles head to head: how many each has sold, since when and at what pace, with the official source of every figure.")
+        ld = ld_page("CollectionPage", es_idx, base, title, desc, updated_iso, [("GamePulse", ""), (T("Comparar", "Compare"), es_idx)])
+        o = [head(title, desc, es_idx, base, ld)]
+        o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Comparar", "Compare"), None)))
+        o.append(f'    <section class="game-hero">\n      <h1>{T("Comparar consolas", "Compare consoles")}</h1>\n'
+                 f'      <p class="lede">{e(desc)}</p>\n    </section>\n')
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Comparaciones", "Comparisons")}</h2></div></header>\n')
+        for slug, ha, hb, lead in items:
+            o.append(f'      <div class="qa"><h3><a href="{rel}{C}/{slug}/">{e(ha["name"])} vs {e(hb["name"])}</a></h3><p>{e(lead)}</p></div>\n')
+        o.append("    </section>\n  </main>\n" + foot_html(es_idx))
+        write(web, es_idx, "".join(o))
+    i18n.set_lang("es")
     return ["comparar/"] + paths
 
 
 # ================================================================ acerca de
 
+ABOUT_Q = [
+    (("¿Qué es GamePulse?",
+      "GamePulse es un proyecto independiente, sin relación con Valve, Sony, Microsoft, Nintendo ni Epic Games. Pone lado a lado lo que "
+      "cada plataforma publica sobre sus jugadores, ventas y rankings, siempre con la fuente y la fecha de cada cifra."),
+     ("What is GamePulse?",
+      "GamePulse is an independent project, unaffiliated with Valve, Sony, Microsoft, Nintendo or Epic Games. It puts side by side what "
+      "each platform publishes about its players, sales and rankings, always with the source and date of every figure.")),
+    (("¿De dónde salen los datos?",
+      "De fuentes públicas oficiales: la API web de Steam y sus listas de más vendidos y más deseados; la tienda de Xbox; la promoción de "
+      "juegos gratis de Epic Games Store; los reportes trimestrales de Nintendo y de Sony; el blog de PlayStation para los más descargados; "
+      "y los comunicados de resultados de Microsoft. La lista completa, con enlaces, está en la sección Fuentes de la portada."),
+     ("Where does the data come from?",
+      "From official public sources: the Steam Web API and its top-seller and most-wishlisted lists; the Xbox Store; the Epic Games Store "
+      "free games promotion; Nintendo's and Sony's quarterly reports; the PlayStation Blog for the most downloaded games; "
+      "and Microsoft's earnings releases. The full list, with links, is in the Sources section of the home page.")),
+    (("¿Cada cuánto se actualiza?",
+      "Steam, Xbox y Epic se consultan cada hora de forma automática. Las cifras de Nintendo, Sony y Microsoft cambian cuando cada empresa "
+      "publica su reporte trimestral y se capturan a mano. Si una fuente falla, la página muestra su último dato y un aviso de datos atrasados."),
+     ("How often is it updated?",
+      "Steam, Xbox and Epic are checked automatically every hour. Nintendo, Sony and Microsoft figures change when each company "
+      "publishes its quarterly report and are entered by hand. If a source fails, the page shows its last figure and a stale-data notice.")),
+    (("¿Qué no hace GamePulse?",
+      "No inventa cifras de venta. Las tiendas solo publican el orden de sus listas, así que GamePulse muestra posiciones, no unidades. "
+      "La única excepción son las consolas Xbox Series X|S, que Microsoft no publica: se muestra el estimado de analistas, marcado como «Estimado»."),
+     ("What doesn't GamePulse do?",
+      "It doesn't make up sales figures. Stores only publish the order of their lists, so GamePulse shows positions, not units. "
+      "The only exception is Xbox Series X|S consoles, which Microsoft doesn't publish: the analyst estimate is shown, marked “Estimate”.")),
+    (("¿Cómo se calcula el historial de jugadores?",
+      "Steam solo informa cuántos jugadores hay en este momento. GamePulse guarda esa cifra cada hora para los 100 juegos más jugados y "
+      "con eso arma las gráficas, los picos y los resúmenes semanales. El historial empieza el día en que GamePulse comenzó a registrar."),
+     ("How is the player history calculated?",
+      "Steam only reports how many players there are right now. GamePulse saves that figure every hour for the 100 most played games and "
+      "builds the charts, peaks and weekly summaries from it. The history starts on the day GamePulse began tracking.")),
+    (("¿Puedo usar los datos?",
+      "Sí. Los datos de GamePulse están en archivos JSON públicos dentro del sitio (carpeta data) y el código es abierto en GitHub. "
+      "Si los usas, cita a GamePulse y a la fuente original de cada cifra."),
+     ("Can I use the data?",
+      "Yes. GamePulse's data is in public JSON files on the site (the data folder) and the code is open source on GitHub. "
+      "If you use it, credit GamePulse and the original source of each figure.")),
+    (("¿Cómo reporto un error?",
+      "Abre un reporte en GitHub en github.com/RicardoAraoz/GamePulse/issues con el dato, la página y la fuente correcta."),
+     ("How do I report an error?",
+      "Open an issue on GitHub at github.com/RicardoAraoz/GamePulse/issues with the figure, the page and the correct source.")),
+]
+
+
 def write_about(web, base, updated_iso):
-    rel = "../"
-    url = f"{base}acerca/"
-    title = "Acerca de GamePulse y cómo obtenemos los datos | GamePulse"
-    desc = "Quién hace GamePulse, de dónde salen sus datos de Steam, PlayStation, Xbox, Nintendo y Epic, y cada cuánto se actualizan."
-    ld = ld_page("AboutPage", url, base, title, desc, updated_iso, [("GamePulse", base), ("Acerca de", url)],
-                 about={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base,
-                        "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]})
-    q = [
-        ("¿Qué es GamePulse?",
-         "GamePulse es un proyecto independiente, sin relación con Valve, Sony, Microsoft, Nintendo ni Epic Games. Pone lado a lado lo que "
-         "cada plataforma publica sobre sus jugadores, ventas y rankings, siempre con la fuente y la fecha de cada cifra."),
-        ("¿De dónde salen los datos?",
-         "De fuentes públicas oficiales: la API web de Steam y sus listas de más vendidos y más deseados; la tienda de Xbox; la promoción de "
-         "juegos gratis de Epic Games Store; los reportes trimestrales de Nintendo y de Sony; el blog de PlayStation para los más descargados; "
-         "y los comunicados de resultados de Microsoft. La lista completa, con enlaces, está en la sección Fuentes de la portada."),
-        ("¿Cada cuánto se actualiza?",
-         "Steam, Xbox y Epic se consultan cada hora de forma automática. Las cifras de Nintendo, Sony y Microsoft cambian cuando cada empresa "
-         "publica su reporte trimestral y se capturan a mano. Si una fuente falla, la página muestra su último dato y un aviso de datos atrasados."),
-        ("¿Qué no hace GamePulse?",
-         "No inventa cifras de venta. Las tiendas solo publican el orden de sus listas, así que GamePulse muestra posiciones, no unidades. "
-         "La única excepción son las consolas Xbox Series X|S, que Microsoft no publica: se muestra el estimado de analistas, marcado como «Estimado»."),
-        ("¿Cómo se calcula el historial de jugadores?",
-         "Steam solo informa cuántos jugadores hay en este momento. GamePulse guarda esa cifra cada hora para los 100 juegos más jugados y "
-         "con eso arma las gráficas, los picos y los resúmenes semanales. El historial empieza el día en que GamePulse comenzó a registrar."),
-        ("¿Puedo usar los datos?",
-         "Sí. Los datos de GamePulse están en archivos JSON públicos dentro del sitio (carpeta data) y el código es abierto en GitHub. "
-         "Si los usas, cita a GamePulse y a la fuente original de cada cifra."),
-        ("¿Cómo reporto un error?",
-         "Abre un reporte en GitHub en github.com/RicardoAraoz/GamePulse/issues con el dato, la página y la fuente correcta."),
-    ]
-    o = [head(title, desc, url, base, rel, ld)]
-    o.append('  <main class="wrap game">\n' + crumbs(rel, ("Acerca de", None)))
-    o.append('    <section class="game-hero">\n      <h1>Acerca de GamePulse</h1>\n'
-             '      <p class="lede">Un sitio para ver, en un solo lugar y con datos oficiales, qué se juega y qué se vende en cada plataforma.</p>\n    </section>\n')
-    o.append('    <section class="card">\n      <header class="card-head"><div><h2>Cómo funciona</h2></div></header>\n')
-    for qq, a in q:
-        o.append(f"      <div class=\"qa\"><h3>{e(qq)}</h3><p>{e(a)}</p></div>\n")
-    o.append(f'      <footer class="card-foot"><span>Código y datos: <a href="https://github.com/RicardoAraoz/GamePulse" target="_blank" rel="noopener">GitHub</a> · '
-             f'Fuentes detalladas: <a href="{rel}#fuentes">Fuentes</a>. Actualizado el <time datetime="{updated_iso}">{fdate(updated_iso)}</time>.</span></footer>\n')
-    o.append('    </section>\n    <section class="card">\n      <header class="card-head"><div><h2>Fuentes oficiales</h2>'
-             '<p class="sub">Cada cifra del sitio sale de una de estas fuentes.</p></div></header>\n      <ul class="related">\n'
-             + "".join(f'        <li><a href="{u}" target="_blank" rel="noopener">{e(n)}</a></li>\n' for n, u in SOURCES)
-             + "      </ul>\n")
-    o.append("    </section>\n  </main>\n" + FOOT.format(rel=rel))
-    write(web, "acerca", "".join(o))
+    for lang in ("es", "en"):
+        i18n.set_lang(lang)
+        es_path = "acerca/"
+        root, rel = i18n.rels(es_path)
+        title = T("Acerca de GamePulse y cómo obtenemos los datos | GamePulse", "About GamePulse and how we get the data | GamePulse")
+        desc = T("Quién hace GamePulse, de dónde salen sus datos de Steam, PlayStation, Xbox, Nintendo y Epic, y cada cuánto se actualizan.",
+                 "Who makes GamePulse, where its Steam, PlayStation, Xbox, Nintendo and Epic data comes from, and how often it's updated.")
+        ld = ld_page("AboutPage", es_path, base, title, desc, updated_iso, [("GamePulse", ""), (T("Acerca de", "About"), es_path)],
+                     about={"@type": "Organization", "@id": f"{base}#org", "name": "GamePulse", "url": base,
+                            "sameAs": ["https://github.com/RicardoAraoz/GamePulse"]})
+        o = [head(title, desc, es_path, base, ld)]
+        o.append('  <main class="wrap game">\n' + crumbs(rel, (T("Acerca de", "About"), None)))
+        o.append(f'    <section class="game-hero">\n      <h1>{T("Acerca de GamePulse", "About GamePulse")}</h1>\n'
+                 f'      <p class="lede">{T("Un sitio para ver, en un solo lugar y con datos oficiales, qué se juega y qué se vende en cada plataforma.", "A site to see, in one place and with official data, what people play and buy on each platform.")}</p>\n    </section>\n')
+        o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Cómo funciona", "How it works")}</h2></div></header>\n')
+        for es_qa, en_qa in ABOUT_Q:
+            qq, a = T(es_qa, en_qa)
+            o.append(f"      <div class=\"qa\"><h3>{e(qq)}</h3><p>{e(a)}</p></div>\n")
+        o.append(f'      <footer class="card-foot"><span>{T("Código y datos", "Code and data")}: <a href="https://github.com/RicardoAraoz/GamePulse" target="_blank" rel="noopener">GitHub</a> · '
+                 f'{T("Fuentes detalladas", "Detailed sources")}: <a href="{rel}#fuentes">{T("Fuentes", "Sources")}</a>. '
+                 f'{T("Actualizado el", "Updated")} <time datetime="{updated_iso}">{fdate(updated_iso)}</time>.</span></footer>\n')
+        o.append(f'    </section>\n    <section class="card">\n      <header class="card-head"><div><h2>{T("Fuentes oficiales", "Official sources")}</h2>'
+                 f'<p class="sub">{T("Cada cifra del sitio sale de una de estas fuentes.", "Every figure on the site comes from one of these sources.")}</p></div></header>\n      <ul class="related">\n'
+                 + "".join(f'        <li><a href="{u}" target="_blank" rel="noopener">{e(T(es, en))}</a></li>\n' for es, en, u in SOURCES)
+                 + "      </ul>\n")
+        o.append("    </section>\n  </main>\n" + foot_html(es_path))
+        write(web, es_path, "".join(o))
+    i18n.set_lang("es")
     return ["acerca/"]
 
 
 def write_pages(web, base, load, root, analytics=""):
-    global ANALYTICS
-    ANALYTICS = analytics
+    """Escribe semanas, comparaciones y «Acerca de» en los dos idiomas. Devuelve las rutas en español
+    (cada una existe también en inglés: i18n.to_lang). La analítica la pone games.head_html (games.ANALYTICS)."""
     now = datetime.now(UTC)
     updated_iso = now.date().isoformat()
     try:

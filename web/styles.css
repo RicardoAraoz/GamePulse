@@ -178,6 +178,13 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .theme-toggle:active { transform: scale(0.92); }
 .theme-toggle svg { width: 16px; height: 16px; }
+.lang {
+  flex: none; height: 32px; padding: 0 12px; border-radius: 980px; background: var(--fill); color: var(--ink);
+  display: grid; place-items: center; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em;
+  transition: transform 100ms ease-out;
+}
+.lang:hover { text-decoration: none; }
+.lang:active { transform: scale(0.95); }
 
 /* Encabezado */
 .hero { padding: 72px 0 36px; text-align: center; }
@@ -270,6 +277,7 @@ td.num, th.num { text-align: right; }
   .kpi-value { font-size: clamp(22px, 6.4vw, 30px); white-space: nowrap; }
   .nav { display: none; }
   .topbar-inner { justify-content: space-between; }
+  .lang { margin-left: auto; margin-right: -10px; }
   .card { padding: 24px 18px 16px; border-radius: 18px; }
   .card-head { flex-direction: column; gap: 10px; }
   .card-head h2 { font-size: 24px; }

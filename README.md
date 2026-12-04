@@ -13,6 +13,8 @@ funciona sin internet.
 | `collector/site_static.py` | Escribe el bloque «Datos clave» en texto dentro de `index.html`, la fecha del JSON-LD, `robots.txt` y `sitemap.xml` |
 | `collector/games.py` | Páginas por juego (`web/juego/<slug>/`) e índice `web/juegos/`; las que tienen poco dato llevan `noindex` y no entran al sitemap |
 | `collector/pages.py` | Resumen semanal (`web/semana/`), comparaciones de consolas (`web/comparar/`) y Acerca de (`web/acerca/`) |
+| `collector/i18n.py` | Idioma de las páginas generadas: el sitio está en español (`/`) y en inglés (`/en/`), con las mismas páginas en las dos rutas (`juego/` → `en/game/`, `juegos/` → `en/games/`, `semana/` → `en/week/`, `comparar/` → `en/compare/`, `acerca/` → `en/about/`), etiquetas hreflang y botón ES/EN |
+| `collector/home_en.py` | Arma `web/en/index.html` a partir de `web/index.html` traduciendo sus textos. Si cambias un texto de la portada, agrega su traducción aquí (el recolector avisa en la consola qué textos quedaron sin traducir) |
 | `collector/ogimg.py` | Imagen para compartir de cada página (1200×630, con Pillow; sin Pillow se usa `web/og.png`) |
 | `data/estado/` | Registro de juegos publicados (para que su página no desaparezca) y semanas cerradas; vive en la caché de Actions |
 | `collector/indexnow.py` | Avisa a Bing por IndexNow de las páginas del sitemap (en cada push y una vez al día); la clave es `web/<clave>.txt` |
