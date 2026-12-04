@@ -1,0 +1,461 @@
+{
+  "captured_at": "2026-12-04",
+  "hardware": [
+    {
+      "id": "switch",
+      "name": "Nintendo Switch",
+      "company": "Nintendo",
+      "units": 157.2,
+      "as_of": "2026-09-30",
+      "current": true,
+      "approx": false
+    },
+    {
+      "id": "ps5",
+      "name": "PlayStation 5",
+      "company": "Sony",
+      "units": 100.0,
+      "as_of": "2026-11-10",
+      "current": true,
+      "approx": true,
+      "label": "Más de 100 M"
+    },
+    {
+      "id": "switch2",
+      "name": "Nintendo Switch 2",
+      "company": "Nintendo",
+      "units": 26.35,
+      "as_of": "2026-09-30",
+      "current": true,
+      "approx": false
+    },
+    {
+      "id": "ps4",
+      "name": "PlayStation 4",
+      "company": "Sony",
+      "units": 117.0,
+      "as_of": "2022-06-30",
+      "current": false,
+      "approx": true,
+      "label": "Más de 117 M"
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "company": "Nintendo",
+      "units": 75.94,
+      "as_of": "2026-09-30",
+      "current": false,
+      "approx": false
+    },
+    {
+      "id": "wiiu",
+      "name": "Wii U",
+      "company": "Nintendo",
+      "units": 13.56,
+      "as_of": "2026-09-30",
+      "current": false,
+      "approx": false
+    },
+    {
+      "id": "xsx",
+      "name": "Xbox Series X|S",
+      "company": "Microsoft",
+      "units": 37.0,
+      "as_of": "2026-10-31",
+      "current": true,
+      "approx": true,
+      "estimate": true,
+      "label": "≈ 37 M (estimado)",
+      "estimate_sources": [
+        {
+          "who": "John Welfare (Install Base)",
+          "value": "37 M",
+          "as_of": "2026",
+          "url": "https://tech4gamers.com/xbox-series-sales-stuck/",
+          "note": "Sin cambio desde marzo de 2025"
+        },
+        {
+          "who": "VGChartz",
+          "value": "36.76 M",
+          "as_of": "2026-10-31",
+          "url": "https://www.vgchartz.com/charts/platform_totals/Hardware.php",
+          "note": "Ventas a consumidor estimadas"
+        }
+      ]
+    }
+  ],
+  "hardware_notes": [
+    "Sony reporta unidades enviadas a tiendas (sell-in), incluidos productos devueltos y reacondicionados, y las publica como «más de».",
+    "Nintendo reporta ventas mundiales consolidadas acumuladas.",
+    "Microsoft no publica ventas de Xbox Series X|S: su barra es un estimado de analistas (rango 36.8–37 M)."
+  ],
+  "ps5_quarterly": {
+    "unit": "millones",
+    "source": "https://sonyinteractive.com/en/our-company/business-data-sales/",
+    "rows": [
+      [
+        "FY2020",
+        [
+          null,
+          null,
+          4.5,
+          3.3
+        ]
+      ],
+      [
+        "FY2021",
+        [
+          2.3,
+          3.3,
+          3.9,
+          2.0
+        ]
+      ],
+      [
+        "FY2022",
+        [
+          2.4,
+          3.3,
+          7.1,
+          6.3
+        ]
+      ],
+      [
+        "FY2023",
+        [
+          3.3,
+          4.9,
+          8.2,
+          4.5
+        ]
+      ],
+      [
+        "FY2024",
+        [
+          2.4,
+          3.8,
+          9.5,
+          2.8
+        ]
+      ],
+      [
+        "FY2025",
+        [
+          2.5,
+          4.0,
+          7.9,
+          1.5
+        ]
+      ],
+      [
+        "FY2026",
+        [
+          1.6,
+          2.6,
+          null,
+          null
+        ]
+      ]
+    ]
+  },
+  "users": [
+    {
+      "id": "psn",
+      "name": "PlayStation",
+      "metric": "Usuarios activos al mes",
+      "value": 127.0,
+      "unit": "M",
+      "as_of": "2026-09",
+      "source": "https://gamesbeat.com/?p=338393",
+      "source_name": "Reporte de Sony del 5 nov 2026 (vía GamesBeat)",
+      "note": "Cuentas de PS4 y PS5. 119 M un año antes."
+    }
+  ],
+  "sources": {
+    "nintendo_hw": "https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html",
+    "sony_hw": "https://sonyinteractive.com/en/our-company/business-data-sales/"
+  },
+  "ps_store": {
+    "month": "2026-10",
+    "published": "2026-11-04",
+    "source": "https://blog.playstation.com/2026/11/04/playstation-store-october-2026s-top-downloads/",
+    "note": "Solo posiciones: Sony no publica cifras de descargas.",
+    "categories": [
+      {
+        "id": "ps5",
+        "name": "PS5",
+        "us": [
+          "Call of Duty: Modern Warfare 4",
+          "BeamNG.drive",
+          "EA Sports FC 27",
+          "Phantom Blade Zero",
+          "Madden NFL 27",
+          "NBA 2K27",
+          "Peak",
+          "Star Wars: Galactic Racer",
+          "Ace Combat 8: Wings Of Theve",
+          "Minecraft",
+          "College Football 27",
+          "Halloween",
+          "Clive Barker’s Hellraiser: Revival",
+          "Marvel’s Wolverine",
+          "Enshrouded",
+          "Castlevania: Belmont’s Curse",
+          "Final Fantasy Resonance",
+          "Minecraft Dungeons II",
+          "ARC Raiders",
+          "Grand Theft Auto V"
+        ],
+        "eu": [
+          "Call of Duty: Modern Warfare 4",
+          "EA Sports FC 27",
+          "BeamNG.drive",
+          "Phantom Blade Zero",
+          "Minecraft",
+          "PEAK",
+          "Enshrouded",
+          "Star Wars: Galactic Racer",
+          "Mafia III: Definitive Edition",
+          "Planet Zoo 2",
+          "Grand Theft Auto V",
+          "The Witcher 3: Wild Hunt",
+          "Arc Raiders",
+          "Ace Combat 8: Wings Of Theve",
+          "It Takes Two",
+          "NBA 2K27",
+          "Cyberpunk 2077",
+          "Clive Barker’s Hellraiser: Revival",
+          "Minecraft Dungeons II",
+          "Resident Evil 4"
+        ]
+      },
+      {
+        "id": "ps4",
+        "name": "PS4",
+        "us": [
+          "Red Dead Redemption 2",
+          "Batman: Arkham Knight",
+          "Gang Beasts",
+          "Marvel’s Spider-Man",
+          "Minecraft",
+          "Resident Evil 6",
+          "Tomb Raider: Definitive Survivor Trilogy",
+          "Middle-earth: Shadow of War",
+          "A Way Out",
+          "Resident Evil 5",
+          "Need for Speed Heat",
+          "Mortal Kombat X",
+          "Mafia Trilogy",
+          "Detroit: Become Human",
+          "Street Fighter: 30th Anniversary Collection",
+          "Injustice 2",
+          "inFAMOUS Second Son",
+          "Star Wars Battlefront II",
+          "Ultra Street Fighter IV",
+          "The Forest"
+        ],
+        "eu": [
+          "Red Dead Redemption 2",
+          "EA Sports FC 27",
+          "Batman: Arkham Knight",
+          "A Way Out",
+          "Tomb Raider: Definitive Survivor Trilogy",
+          "Unravel Two",
+          "Mafia Trilogy",
+          "Gang Beasts",
+          "Minecraft",
+          "Need for Speed Heat",
+          "Bloodborne",
+          "The Forest",
+          "Shadow of the Tomb Raider",
+          "Resident Evil 6",
+          "Middle-earth: Shadow of War",
+          "Detroit: Become Human",
+          "Resident Evil 5",
+          "Dying Light",
+          "Tomb Raider: Definitive Edition",
+          "Star Wars Battlefront II"
+        ]
+      },
+      {
+        "id": "psvr2",
+        "name": "PS VR2",
+        "us": [
+          "Hard Bullet",
+          "Horizon Call of the Mountain",
+          "Into the Radius 2",
+          "Beat Saber",
+          "I Am Cat",
+          "Job Simulator",
+          "Among Us 3D: VR",
+          "Bootstrap Island",
+          "Gorn 2",
+          "Zero Caliber Remastered"
+        ],
+        "eu": [
+          "Hard Bullet",
+          "I Am Cat",
+          "Beat Saber",
+          "Horizon Call of the Mountain",
+          "Job Simulator",
+          "Into the Radius 2",
+          "Among Us 3D: VR",
+          "Swordsman VR",
+          "Flight Simulator Delivery 2025 VR",
+          "Pavlov"
+        ]
+      },
+      {
+        "id": "f2p",
+        "name": "Gratuitos (PS5 + PS4)",
+        "us": [
+          "Once Human",
+          "Call of Duty Warzone",
+          "Fortnite",
+          "Roblox",
+          "College Football 27",
+          "Tom Clancy’s Rainbow Six Siege",
+          "Rocket League",
+          "Minecraft",
+          "Marvel Rivals",
+          "Apex Legends"
+        ],
+        "eu": [
+          "Fortnite",
+          "Once Human",
+          "Call of Duty Warzone",
+          "Roblox",
+          "Rocket League",
+          "Minecraft",
+          "eFootball",
+          "Tom Clancy’s Rainbow Six Siege X",
+          "Astro’s Playroom",
+          "Fall Guys"
+        ]
+      }
+    ]
+  },
+  "xbox": {
+    "content_services_yoy": {
+      "metric": "Cambio en ingresos de contenido y servicios de Xbox vs. el mismo trimestre del año anterior (%)",
+      "note": "Contenido y servicios: juegos propios y de terceros, Game Pass y otros servicios. Microsoft no publica ventas de consolas Xbox en estos comunicados.",
+      "rows": [
+        {
+          "quarter": "AF2024 T4",
+          "end": "2024-06-30",
+          "pct": 61,
+          "pct_cc": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087835/msft-ex99_1.htm",
+          "note": "Incluye 58 puntos por la compra de Activision"
+        },
+        {
+          "quarter": "AF2025 T1",
+          "end": "2024-09-30",
+          "pct": 61,
+          "pct_cc": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017024118955/msft-ex99_1.htm",
+          "note": "Incluye 53 puntos por la compra de Activision"
+        },
+        {
+          "quarter": "AF2025 T2",
+          "end": "2024-12-31",
+          "pct": 2,
+          "pct_cc": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017025010484/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2025 T3",
+          "end": "2025-03-31",
+          "pct": 8,
+          "pct_cc": 9,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017025061032/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2025 T4",
+          "end": "2025-06-30",
+          "pct": 13,
+          "pct_cc": 12,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100226/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2026 T1",
+          "end": "2025-09-30",
+          "pct": 1,
+          "pct_cc": 0,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312525256310/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2026 T2",
+          "end": "2025-12-31",
+          "pct": -5,
+          "pct_cc": -6,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027198/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2026 T3",
+          "end": "2026-03-31",
+          "pct": -5,
+          "pct_cc": -7,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191457/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2026 T4",
+          "end": "2026-06-30",
+          "pct": -10,
+          "pct_cc": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323632/msft-ex99_1.htm",
+          "note": null
+        },
+        {
+          "quarter": "AF2027 T1",
+          "end": "2026-09-30",
+          "pct": -2,
+          "pct_cc": -1,
+          "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm",
+          "note": null
+        }
+      ]
+    },
+    "revenue_latest": {
+      "quarter": "AF2027 T1",
+      "end": "2026-09-30",
+      "usd_millions": 5379,
+      "prev_usd_millions": 5508,
+      "source": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-ex99_1.htm",
+      "note": "Fila «XBOX» de la tabla de ingresos por producto de Microsoft."
+    },
+    "estimates": {
+      "game_pass": [
+        {
+          "value": 34,
+          "label": "34 M",
+          "as_of": "2024-02-15",
+          "kind": "official",
+          "who": "Microsoft (Xbox Podcast)",
+          "note": "Último dato oficial. Incluye Game Pass Core.",
+          "url": "https://www.techradar.com/gaming/consoles-pc/xbox-game-pass-now-has-34-million-subscribers"
+        },
+        {
+          "value": 30,
+          "label": "≈ 30 M",
+          "as_of": "2026-07-06",
+          "kind": "reported",
+          "who": "The Wall Street Journal (fuente anónima)",
+          "note": "No confirmado por Microsoft.",
+          "url": "https://www.notebookcheck.net/Xbox-Game-Pass-has-30-million-subscribers-after-price-cut-well-short-of-77-mil-goal.1336022.0.html"
+        }
+      ],
+      "users": {
+        "value": null,
+        "note": "No hay una cifra pública reciente de usuarios activos de Xbox."
+      }
+    }
+  }
+}

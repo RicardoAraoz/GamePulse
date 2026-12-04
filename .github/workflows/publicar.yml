@@ -1,0 +1,85 @@
+name: Recolectar y publicar
+
+on:
+  workflow_dispatch:          # botón «Run workflow» en la pestaña Actions
+  push:
+    branches: [main]
+  # Horario automático: se activa al final, cuando la página ya esté publicada.
+  # schedule:
+  #   - cron: "7 * * * *"     # cada hora, al minuto 7 (hora UTC)
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      collect: ${{ steps.collect.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # El historial (SQLite) y los últimos JSON viven en la caché de Actions, no en el repo,
+      # para que el repositorio no crezca con cada corrida.
+      - name: Recuperar historial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/telemetria.db
+            web/data
+          key: datos-${{ github.run_id }}
+          restore-keys: datos-
+
+      - name: Recolectar
+        id: collect
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+        run: python3 collector/collect.py --strict
+
+      - name: Guardar historial
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/telemetria.db
+            web/data
+          key: datos-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Si alguna fuente falló, este paso queda en rojo y GitHub te avisa por correo.
+  # La página se publica igual, con el último dato bueno y el aviso de «datos atrasados».
+  avisar:
+    needs: [build, deploy]
+    if: needs.build.outputs.collect == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Alguna fuente de datos falló. Revisa el paso «Recolectar» del trabajo build."
+          exit 1

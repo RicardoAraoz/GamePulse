@@ -1,0 +1,108 @@
+# Telemetría de Videojuegos
+
+Página que pone lado a lado Steam, PlayStation, Nintendo, Xbox y Epic: consolas
+vendidas, usuarios, lo más popular, más vendido y más deseado de cada tienda, y jugadores de Steam en vivo. Sin dependencias: Python 3 (solo biblioteca estándar) y
+ECharts 5.5.1 incluido en `web/vendor/` (bajado de jsDelivr), así que la página
+funciona sin internet.
+
+## Estructura
+
+| Ruta | Qué es |
+|---|---|
+| `collector/collect.py` | Recolector: consulta Steam, Xbox y Epic, guarda en SQLite y exporta JSON |
+| `collector/site_static.py` | Escribe el bloque «Datos clave» en texto dentro de `index.html`, la fecha del JSON-LD, `robots.txt` y `sitemap.xml` |
+| `site.json` | URL pública del sitio (para canonical, Open Graph y sitemap). En GitHub Actions se toma sola |
+| `.github/workflows/publicar.yml` | Recolecta y publica en GitHub Pages |
+| `data/telemetria.db` | Base de datos SQLite con el historial (se crea sola) |
+| `web/index.html`, `web/styles.css`, `web/app.js` | La página |
+| `web/data/steam.json` | Datos de Steam que genera el recolector |
+| `web/data/nintendo.json` | Ventas oficiales de juegos de Nintendo, capturadas a mano |
+| `web/data/stores.json` | Steam más vendidos de la semana y más deseados, y juegos gratis de Epic, que genera el recolector |
+| `web/data/xbox.json` | Rankings de la tienda de Xbox (más populares y más deseados), que genera el recolector |
+| `web/data/platforms.json` | Consolas vendidas (Nintendo, Sony), PS5 por trimestre, usuarios de PlayStation y ranking de PS Store, capturados a mano |
+| `web/vendor/echarts-5.5.1.min.js` | Librería de gráficas (Apache 2.0) |
+
+## Uso
+
+Capturar datos una vez:
+
+```bash
+python3 collector/collect.py
+```
+
+Dejarlo capturando cada 15 minutos (hasta Ctrl+C):
+
+```bash
+python3 collector/collect.py --loop 15
+```
+
+Ver la página en http://127.0.0.1:8787:
+
+```bash
+python3 -m http.server 8787 --bind 127.0.0.1 --directory web
+```
+
+La página no funciona abriendo `index.html` con doble clic: el navegador
+bloquea la lectura de los JSON desde `file://`.
+
+Con `--strict` el recolector termina con error si alguna fuente falló (lo usa
+GitHub Actions para avisarte por correo). Si una tienda falla, se conserva su
+último dato y la página muestra «Datos atrasados» arriba cuando una fuente
+automática lleva más de 3 horas sin actualizarse.
+
+## Publicar en GitHub Pages
+
+1. Crea un repositorio público y sube el proyecto a la rama `main`.
+2. En el repositorio: Settings → Pages → Source: **GitHub Actions**.
+3. Actions → «Recolectar y publicar» → Run workflow. Cada push a `main` también publica.
+4. Cambia la URL de `site.json` por la real (`https://<usuario>.github.io/<repo>/`).
+5. Cuando quieras que se actualice sola, quita el `#` de las líneas `schedule` y `cron`
+   en `.github/workflows/publicar.yml` (cada hora).
+
+El historial SQLite vive en la caché de GitHub Actions, no en el repositorio, para
+que este no crezca en cada corrida. Si la caché se borra (7 días sin corridas), el
+historial vuelve a empezar desde la copia de `data/telemetria.db` del repositorio.
+
+## Historial
+
+La API de Steam solo da los jugadores de este momento. El historial lo arma el
+recolector desde la primera vez que se corre, así que las gráficas de líneas se
+llenan con el tiempo. 100 juegos cada 15 minutos son unas 9,600 llamadas al día;
+el límite de Steam es 100,000.
+
+Para que capture aunque no tengas la terminal abierta, prográmalo con `cron`
+(`crontab -e`):
+
+```
+*/15 * * * * cd /Users/ricardoaraoz/Documents/TelemetriaVideoJuegos && /usr/bin/env python3 collector/collect.py >> data/collector.log 2>&1
+```
+
+## Actualizar Nintendo
+
+Nintendo publica cada trimestre en
+<https://www.nintendo.co.jp/ir/en/finance/software/index.html>. Actualiza las
+cifras y la fecha `as_of` de cada consola en `web/data/nintendo.json`.
+
+## Actualizar plataformas
+
+En `web/data/platforms.json`, con la fecha de cada dato:
+
+- Consolas Nintendo: <https://www.nintendo.co.jp/ir/en/finance/hard_soft/index.html> (trimestral).
+- Consolas PlayStation, total y por trimestre: <https://sonyinteractive.com/en/our-company/business-data-sales/> (trimestral).
+- Usuarios activos de PlayStation: reporte trimestral de Sony. Sony bloquea la descarga automática de sus PDFs, así que la cifra actual se tomó de la cobertura de GamesBeat.
+- Xbox: Microsoft no publica consolas vendidas ni usuarios. Cada trimestre agrega a `xbox.content_services_yoy` el cambio % de «Xbox content and services revenue» de su comunicado de resultados (Exhibit 99.1 en SEC EDGAR, CIK 789019).
+- Xbox, estimados (se muestran con la etiqueta «Estimado» y borde punteado): consolas Series X|S en la entrada `xsx` de `hardware` (`estimate: true`, con sus fuentes en `estimate_sources`: John Welfare/Install Base y VGChartz <https://www.vgchartz.com/charts/platform_totals/Hardware.php>), y suscriptores de Game Pass en `xbox.estimates.game_pass` (34 M oficial de feb 2024, que incluye Core; ≈ 30 M reportado por el WSJ en jul 2026, sin confirmar). No hay cifra pública de usuarios activos de Xbox.
+- Ranking de PS Store: post mensual «PlayStation Store: <mes>'s top downloads» en blog.playstation.com.
+
+## Fuentes
+
+- Steam: `ISteamChartsService/GetMostPlayedGames` y `ISteamUserStats/GetNumberOfCurrentPlayers` (sin key).
+- Usuarios conectados a toda la plataforma Steam: la serie que trae embebida <https://store.steampowered.com/charts/> (cada 30 min, últimas 72 h). El recolector la guarda en la tabla `online` para acumular más historial.
+- Nombres de juegos: `store.steampowered.com/api/appdetails`; si la tienda no muestra el juego en tu región, se usa el nombre de SteamSpy. Se guardan en la base para no repetir.
+- El pico de jugadores y el puesto de la semana anterior vienen del corte diario de Steam, que llega con unos 2 días de retraso.
+- Nintendo IR: Top Selling Title Sales Units.
+- Steam más vendidos: `IStoreTopSellersService/GetWeeklyTopSellers` (sin key), por ingresos de la semana en EE.UU.
+- Steam más deseados: búsqueda «Top Wishlisted» de la tienda (`filter=popularwishlist`).
+- Epic Games Store: promoción semanal de juegos gratis (`freeGamesPromotions`). Epic no publica jugadores ni ventas, y sus listas de más vendidos bloquean la lectura automática.
+- PlayStation Store: las preventas solo salen de una API interna no pública, por eso no se incluyen.
+- Tienda de Xbox: <https://www.xbox.com/en-US/games/browse> ordenada por «Most Popular» y «Most Wishlisted», filtrada a Xbox Series X|S. El recolector lee los datos que la página trae embebidos y guarda cada captura en la tabla `xbox_ranks`.

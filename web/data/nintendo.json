@@ -1,0 +1,81 @@
+{
+  "source": "https://www.nintendo.co.jp/ir/en/finance/software/index.html",
+  "source_name": "Nintendo IR · Top Selling Title Sales Units",
+  "captured_at": "2026-12-03",
+  "unit": "millones de unidades",
+  "notes": [
+    "Ventas mundiales consolidadas acumuladas desde el lanzamiento.",
+    "Incluyen copias incluidas con consolas y versiones descargables.",
+    "Solo títulos publicados por Nintendo.",
+    "Las versiones físicas de Nintendo Switch 2 Edition cuentan en Switch 2; las descargables, en Switch."
+  ],
+  "platforms": [
+    {
+      "id": "switch2",
+      "name": "Nintendo Switch 2",
+      "as_of": "2026-09-30",
+      "titles": [
+        { "name": "Mario Kart World", "units": 16.48 },
+        { "name": "Donkey Kong Bananza", "units": 5.05 },
+        { "name": "Pokémon Legends: Z-A – Switch 2 Edition", "units": 4.04, "note": "Con la versión de Switch suma 13.31 M." },
+        { "name": "Pokémon Pokopia", "units": 4.04, "note": "Solo unidades vendidas fuera de Japón donde Nintendo es editora." },
+        { "name": "Splatoon Raiders", "units": 2.42 },
+        { "name": "Kirby Air Riders", "units": 1.94 },
+        { "name": "Fire Emblem: Fortune's Weave", "units": 1.34 },
+        { "name": "Super Mario Party Jamboree – Switch 2 Edition", "units": 1.28, "note": "Con la versión de Switch suma 12.01 M." },
+        { "name": "Star Fox", "units": 1.17 }
+      ]
+    },
+    {
+      "id": "switch",
+      "name": "Nintendo Switch",
+      "as_of": "2026-09-30",
+      "titles": [
+        { "name": "Mario Kart 8 Deluxe", "units": 72.00 },
+        { "name": "Animal Crossing: New Horizons", "units": 50.63 },
+        { "name": "Super Smash Bros. Ultimate", "units": 38.50 },
+        { "name": "The Legend of Zelda: Breath of the Wild", "units": 34.28 },
+        { "name": "Super Mario Odyssey", "units": 31.06 },
+        { "name": "Pokémon Scarlet / Violet", "units": 28.66 },
+        { "name": "Pokémon Sword / Shield", "units": 27.36 },
+        { "name": "The Legend of Zelda: Tears of the Kingdom", "units": 22.90 },
+        { "name": "Super Mario Party", "units": 21.39 },
+        { "name": "New Super Mario Bros. U Deluxe", "units": 19.22 }
+      ]
+    },
+    {
+      "id": "wiiu",
+      "name": "Wii U",
+      "as_of": "2026-03-31",
+      "titles": [
+        { "name": "Mario Kart 8", "units": 8.46 },
+        { "name": "Super Mario 3D World", "units": 5.89 },
+        { "name": "New Super Mario Bros. U", "units": 5.82 },
+        { "name": "Super Smash Bros. for Wii U", "units": 5.38 },
+        { "name": "Nintendo Land", "units": 5.21 },
+        { "name": "Splatoon", "units": 4.95 },
+        { "name": "Super Mario Maker", "units": 4.02 },
+        { "name": "New Super Luigi U", "units": 3.07 },
+        { "name": "The Legend of Zelda: The Wind Waker HD", "units": 2.37 },
+        { "name": "Mario Party 10", "units": 2.27 }
+      ]
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "as_of": "2026-03-31",
+      "titles": [
+        { "name": "Mario Kart 7", "units": 18.99 },
+        { "name": "Pokémon X / Y", "units": 16.80 },
+        { "name": "Pokémon Sun / Moon", "units": 16.34 },
+        { "name": "Pokémon Omega Ruby / Alpha Sapphire", "units": 14.68 },
+        { "name": "New Super Mario Bros. 2", "units": 13.42 },
+        { "name": "Animal Crossing: New Leaf", "units": 13.07 },
+        { "name": "Super Mario 3D Land", "units": 12.89 },
+        { "name": "Super Smash Bros. for Nintendo 3DS", "units": 9.65 },
+        { "name": "Pokémon Ultra Sun / Ultra Moon", "units": 9.28 },
+        { "name": "Tomodachi Life", "units": 6.73 }
+      ]
+    }
+  ]
+}

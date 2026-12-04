@@ -1,0 +1,512 @@
+#!/usr/bin/env python3
+"""Recolector de jugadores de Steam.
+
+Cada corrida:
+  1. Descarga el ranking oficial de los 100 juegos más jugados
+     (ISteamChartsService/GetMostPlayedGames): puesto, puesto de la semana pasada
+     y pico del día.
+  2. Consulta los jugadores conectados ahora de cada uno
+     (ISteamUserStats/GetNumberOfCurrentPlayers).
+  3. Guarda todo en SQLite (data/telemetria.db) y exporta web/data/steam.json.
+
+La API solo da el valor del momento: el historial se construye corriendo este
+script cada cierto tiempo (cron/launchd o --loop). Con 100 juegos cada 15 min
+son ~9,600 llamadas al día, lejos del límite de 100,000.
+
+Uso:
+  python3 collector/collect.py            # una corrida
+  python3 collector/collect.py --loop 15  # cada 15 minutos, hasta Ctrl+C
+"""
+import argparse
+import html
+import json
+import os
+import re
+import sqlite3
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+from site_static import write_static
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = ROOT / "data" / "telemetria.db"
+OUT_PATH = ROOT / "web" / "data" / "steam.json"
+XBOX_OUT_PATH = ROOT / "web" / "data" / "xbox.json"
+STORES_OUT_PATH = ROOT / "web" / "data" / "stores.json"
+
+CHARTS_URL = "https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/"
+PLAYERS_URL = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid={}"
+DETAILS_URL = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic&l=spanish"
+STORE_CHARTS_URL = "https://store.steampowered.com/charts/"
+XBOX_BROWSE_URL = "https://www.xbox.com/en-US/games/browse?PlayWith=XboxSeriesX%7CS&orderby={}"
+XBOX_LISTS = {"most_popular": "MostPopular+desc", "most_wishlisted": "WishlistCountTotal+desc"}
+TOP_SELLERS_URL = ("https://api.steampowered.com/IStoreTopSellersService/GetWeeklyTopSellers/v1/?input_json="
+                   + urllib.parse.quote(json.dumps({"context": {"language": "english", "country_code": "US"},
+                                                    "page_start": 0, "page_count": 50})))
+WISHLIST_URL = ("https://store.steampowered.com/search/results/?query&start=0&count=50"
+                "&filter=popularwishlist&infinite=1&cc=us&l=english")
+EPIC_FREE_URL = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
+                 "?locale=en-US&country=US&allowCountries=US")
+STEAMSPY_URL = "https://steamspy.com/api.php?request=appdetails&appid={}"
+USER_AGENT ="TelemetriaVideojuegos/0.1 (recolector personal)"
+
+SERIES_TOP_N = 30  # juegos con serie temporal en el JSON
+
+
+def make_ssl_context():
+    """El Python de python.org en macOS no trae certificados raíz: usa certifi
+    si está instalado o, si no, el paquete de certificados del sistema."""
+    try:
+        import certifi  # type: ignore
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        pass
+    for cafile in ("/etc/ssl/cert.pem", "/opt/homebrew/etc/ca-certificates/cert.pem"):
+        if os.path.exists(cafile):
+            return ssl.create_default_context(cafile=cafile)
+    return ssl.create_default_context()
+
+
+SSL_CTX = make_ssl_context()
+
+
+PROBLEMS = []  # fuentes que fallaron en esta corrida (para --strict)
+
+
+def problem(msg):
+    PROBLEMS.append(msg.strip(" !"))
+    print(msg, file=sys.stderr)
+
+
+def get_json(url, retries=3):
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as resp:
+                return json.load(resp)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            # 4xx (p. ej. 404 en juegos sin estadísticas públicas): no reintentar
+            no_retry = isinstance(exc, urllib.error.HTTPError) and 400 <= exc.code < 500 and exc.code != 429
+            if no_retry or attempt == retries - 1:
+                print(f"  ! falló {url}: {exc}", file=sys.stderr)
+                return None
+            time.sleep(2 * (attempt + 1))
+
+
+def open_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(DB_PATH)
+    db.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS apps (
+            appid INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            is_free INTEGER,
+            fetched_at INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS snapshots (
+            ts INTEGER NOT NULL,
+            appid INTEGER NOT NULL,
+            players INTEGER NOT NULL,
+            PRIMARY KEY (ts, appid)
+        );
+        CREATE TABLE IF NOT EXISTS charts (
+            rollup_date INTEGER NOT NULL,
+            appid INTEGER NOT NULL,
+            rank INTEGER,
+            last_week_rank INTEGER,
+            peak_in_game INTEGER,
+            PRIMARY KEY (rollup_date, appid)
+        );
+        CREATE TABLE IF NOT EXISTS online (
+            ms INTEGER PRIMARY KEY,
+            users INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS xbox_ranks (
+            ts INTEGER NOT NULL,
+            list TEXT NOT NULL,
+            rank INTEGER NOT NULL,
+            product_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            PRIMARY KEY (ts, list, rank)
+        );
+        CREATE TABLE IF NOT EXISTS online_peak (
+            ms INTEGER PRIMARY KEY,
+            peak INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_snap_app ON snapshots (appid, ts);
+        """
+    )
+    return db
+
+
+def ensure_names(db, appids):
+    # Los que quedaron como "App <id>" se reintentan
+    known = {r[0] for r in db.execute("SELECT appid FROM apps WHERE name NOT LIKE 'App %'")}
+    missing = [a for a in appids if a not in known]
+    for appid in missing:
+        data = get_json(DETAILS_URL.format(appid)) or {}
+        info = (data.get(str(appid)) or {}).get("data") or {}
+        name = info.get("name")
+        if not name:
+            # Juegos bloqueados por región en la tienda: SteamSpy sí trae el nombre
+            spy = get_json(STEAMSPY_URL.format(appid)) or {}
+            name = spy.get("name")
+        name = name or f"App {appid}"
+        db.execute(
+            "INSERT OR REPLACE INTO apps VALUES (?, ?, ?, ?)",
+            (appid, name, int(bool(info.get("is_free"))), int(time.time())),
+        )
+        time.sleep(1.6)  # la tienda tolera ~200 peticiones cada 5 min
+    db.commit()
+    if missing:
+        print(f"  nombres nuevos: {len(missing)}")
+
+
+def collect_online(db):
+    """Usuarios conectados a toda la plataforma Steam.
+
+    La página pública de charts de la tienda trae embebida la serie oficial
+    (cada 30 min, últimas ~72 h) con el pico y el valor actual. La guardamos
+    para acumular historial más allá de esas 72 h."""
+    try:
+        req = urllib.request.Request(STORE_CHARTS_URL, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+            page = resp.read().decode("utf-8", "ignore").replace('\\"', '"')
+    except (urllib.error.URLError, TimeoutError) as exc:
+        problem(f"  ! falló {STORE_CHARTS_URL}: {exc}")
+        return
+    start = page.find('"onlineUsers"')
+    end = page.find('"nCurrent"', start)
+    if start < 0 or end < 0:
+        problem("  ! no se encontró la serie de usuarios conectados en la página de Steam")
+        return
+    block = page[start:end + 40]
+    points = [(int(m), int(u)) for m, u in re.findall(r'"msDate":(\d+),"nUsers":(\d+)', block)]
+    peak = re.search(r'"nPeak":(\d+)', block)
+    db.executemany("INSERT OR REPLACE INTO online VALUES (?, ?)", points)
+    if peak and points:
+        db.execute("INSERT OR REPLACE INTO online_peak VALUES (?, ?)", (points[-1][0], int(peak.group(1))))
+    db.commit()
+    print(f"  usuarios conectados a Steam: {len(points)} puntos")
+
+
+XBOX_EDITION = re.compile(
+    r"\s*[:\-–]?\s*(?:(?:Ultimate|Standard|Deluxe|Gold|Premium|Complete|Definitive|Digital Deluxe|Cross-Gen)\s+Edition.*"
+    r"|-\s*Free (?:Access|Starter Pack).*|-\s*Xbox$|\(Xbox[^)]*\)|\s+Lite$)$",
+    re.IGNORECASE,
+)
+
+
+def clean_xbox_name(title):
+    name = re.sub(r"[™®©]", "", title)
+    for _ in range(2):
+        name = XBOX_EDITION.sub("", name).strip()
+    return re.sub(r"\s+", " ", name)
+
+
+def fetch_xbox_list(order):
+    """Ranking oficial de la tienda de Xbox (solo Series X|S, mercado EE.UU.).
+    La página xbox.com trae embebido el orden y los datos de cada producto."""
+    url = XBOX_BROWSE_URL.format(order)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (" + USER_AGENT + ")"})
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+            page = resp.read().decode("utf-8", "ignore")
+    except (urllib.error.URLError, TimeoutError) as exc:
+        problem(f"  ! falló {url}: {exc}")
+        return None
+    dec = json.JSONDecoder()
+    m = re.search(r'"channelData":\{"BROWSE_CHANNELID=[^"]*":\{"type":2,"data":\{"products":', page)
+    j = page.find('"productSummaries":')
+    if not m or j < 0:
+        problem(f"  ! la página de Xbox cambió de formato ({order})")
+        return None
+    products, _ = dec.raw_decode(page[m.end():])
+    summaries, _ = dec.raw_decode(page[j + len('"productSummaries":'):])
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    out, seen = [], set()
+    for p in products:
+        info = summaries.get(p["productId"], {})
+        title = info.get("title")
+        if not title:
+            continue
+        name = clean_xbox_name(title)
+        if name.lower() in seen:  # misma obra en otra edición
+            continue
+        seen.add(name.lower())
+        release = (info.get("releaseDate") or "")[:10]
+        out.append({
+            "rank": len(out) + 1,
+            "name": name,
+            "title": title,
+            "product_id": p["productId"],
+            "release_date": release or None,
+            # solo con fecha futura; sin fecha no se sabe (p. ej. paquetes de un juego ya lanzado)
+            "upcoming": bool(release) and release > today,
+        })
+    return {"url": url, "items": out}
+
+
+def collect_xbox(db):
+    ts = int(time.time())
+    payload = {"generated_at": ts, "market": "en-US", "platform": "Xbox Series X|S"}
+    for key, order in XBOX_LISTS.items():
+        data = fetch_xbox_list(order)
+        if not data:
+            return
+        payload[key] = data
+        db.executemany(
+            "INSERT OR REPLACE INTO xbox_ranks VALUES (?, ?, ?, ?, ?)",
+            [(ts, key, it["rank"], it["product_id"], it["name"]) for it in data["items"]],
+        )
+    db.commit()
+    XBOX_OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  Xbox: {len(payload['most_popular']['items'])} populares, {len(payload['most_wishlisted']['items'])} deseados")
+
+
+def collect_steam_top_sellers():
+    """Más vendidos de la semana en Steam (por ingresos, EE.UU.). API pública sin key."""
+    data = get_json(TOP_SELLERS_URL)
+    resp = (data or {}).get("response") or {}
+    if not resp.get("ranks"):
+        return None
+    return {
+        "week_start": resp.get("start_date"),
+        "items": [{
+            "rank": r["rank"], "appid": r["appid"], "name": re.sub(r"[™®]", "", r["item"].get("name") or ""),
+            "last_week_rank": r.get("last_week_rank") or None,
+            "weeks": r.get("consecutive_weeks"), "free": bool(r["item"].get("is_free")),
+        } for r in resp["ranks"]],
+    }
+
+
+def collect_steam_wishlist():
+    """Juegos más deseados de Steam (búsqueda «Top Wishlisted» de la tienda)."""
+    data = get_json(WISHLIST_URL)
+    page = (data or {}).get("results_html") or ""
+    rows = re.findall(r'data-ds-appid="(\d+)".*?<span class="title">([^<]*)</span>.*?search_released[^>]*>\s*([^<]*?)\s*<',
+                      page, re.S)
+    if not rows:
+        print("  ! la búsqueda de deseados de Steam cambió de formato", file=sys.stderr)
+        return None
+    return {"url": "https://store.steampowered.com/search/?filter=popularwishlist",
+            "items": [{"rank": i + 1, "appid": int(a), "name": re.sub(r"[™®]", "", html.unescape(n)), "release": rel or None}
+                      for i, (a, n, rel) in enumerate(rows)]}
+
+
+def collect_epic_free():
+    """Juegos gratis de la semana en la Epic Games Store, actuales y próximos."""
+    data = get_json(EPIC_FREE_URL)
+    try:
+        elements = data["data"]["Catalog"]["searchStore"]["elements"]
+    except (TypeError, KeyError):
+        return None
+    now = datetime.now(timezone.utc).isoformat()
+
+    def offers(e, key):
+        return [o for g in ((e.get("promotions") or {}).get(key) or []) for o in g.get("promotionalOffers", [])]
+
+    def url(e):
+        slug = ((e.get("catalogNs") or {}).get("mappings") or [{}])[0].get("pageSlug") or e.get("productSlug")
+        return f"https://store.epicgames.com/en-US/p/{slug.split('/')[0]}" if slug else None
+
+    current, upcoming = [], []
+    for e in elements:
+        for o in offers(e, "promotionalOffers"):
+            if o["discountSetting"].get("discountPercentage") == 0 and o["startDate"] <= now < o["endDate"]:
+                current.append({"name": e["title"], "url": url(e), "start": o["startDate"], "end": o["endDate"]})
+        for o in offers(e, "upcomingPromotionalOffers"):
+            if o["discountSetting"].get("discountPercentage") == 0:
+                mystery = e["title"].lower().startswith("mystery game")
+                upcoming.append({"name": "Juego sorpresa" if mystery else e["title"], "url": None if mystery else url(e),
+                                 "start": o["startDate"], "end": o["endDate"]})
+    return {"url": "https://store.epicgames.com/en-US/free-games",
+            "current": current, "upcoming": sorted(upcoming, key=lambda x: x["start"])}
+
+
+def collect_stores():
+    """Escribe web/data/stores.json. Si una fuente falla se conserva su dato anterior
+    (con su fecha), para que la página pueda marcarlo como atrasado."""
+    try:
+        prev = json.loads(STORES_OUT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        prev = {}
+    ts = int(time.time())
+    out = {"generated_at": ts}
+    for key, fn in (("steam_top_sellers", collect_steam_top_sellers),
+                    ("steam_wishlist", collect_steam_wishlist),
+                    ("epic_free", collect_epic_free)):
+        block = fn()
+        if block:
+            block["fetched_at"] = ts
+            out[key] = block
+        else:
+            problem(f"  ! {key}: falló" + ("; se conserva el dato anterior" if key in prev else ""))
+            if key in prev:
+                out[key] = prev[key]
+    STORES_OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  Tiendas: {len((out.get('steam_top_sellers') or {}).get('items', []))} más vendidos, "
+          f"{len((out.get('steam_wishlist') or {}).get('items', []))} deseados, "
+          f"{len((out.get('epic_free') or {}).get('current', []))} gratis en Epic")
+
+
+def collect(db):
+    ts = int(time.time())
+    charts = get_json(CHARTS_URL)
+    ranks = ((charts or {}).get("response") or {}).get("ranks") or []
+    if not ranks:
+        problem("  ! sin ranking de Steam; se omite esta corrida")
+        return False
+    collect_online(db)
+    collect_xbox(db)
+    collect_stores()
+    rollup = charts["response"].get("rollup_date", ts)
+    db.executemany(
+        "INSERT OR REPLACE INTO charts VALUES (?, ?, ?, ?, ?)",
+        [
+            (rollup, r["appid"], r.get("rank"), r.get("last_week_rank"), r.get("peak_in_game"))
+            for r in ranks
+        ],
+    )
+    appids = [r["appid"] for r in ranks]
+    ensure_names(db, appids)
+
+    rows = []
+    for appid in appids:
+        data = get_json(PLAYERS_URL.format(appid)) or {}
+        resp = data.get("response") or {}
+        if resp.get("result") == 1 and "player_count" in resp:
+            rows.append((ts, appid, int(resp["player_count"])))
+        time.sleep(0.1)
+    db.executemany("INSERT OR REPLACE INTO snapshots VALUES (?, ?, ?)", rows)
+    db.commit()
+    print(f"  {datetime.now():%Y-%m-%d %H:%M} · {len(rows)} juegos guardados")
+    return True
+
+
+def downsample(points, max_points=400):
+    """Agrupa en cubetas tomando el máximo, para no mandar miles de puntos."""
+    if len(points) <= max_points:
+        return points
+    span = points[-1][0] - points[0][0]
+    bucket = max(1, span // max_points)
+    out = {}
+    for t, v in points:
+        k = t - (t % bucket)
+        if k not in out or v > out[k]:
+            out[k] = v
+    return sorted(out.items())
+
+
+def export(db):
+    latest_rollup = db.execute("SELECT MAX(rollup_date) FROM charts").fetchone()[0]
+    latest_ts = db.execute("SELECT MAX(ts) FROM snapshots").fetchone()[0]
+    first_ts = db.execute("SELECT MIN(ts) FROM snapshots").fetchone()[0]
+    if latest_rollup is None or latest_ts is None:
+        return
+
+    current = dict(db.execute("SELECT appid, players FROM snapshots WHERE ts = ?", (latest_ts,)))
+    records = {
+        appid: (players, ts)
+        for appid, players, ts in db.execute(
+            """SELECT appid, players, ts FROM snapshots s
+               WHERE players = (SELECT MAX(players) FROM snapshots WHERE appid = s.appid)
+               GROUP BY appid"""
+        )
+    }
+    games = []
+    for appid, rank, lw, peak, name in db.execute(
+        """SELECT c.appid, c.rank, c.last_week_rank, c.peak_in_game, a.name
+           FROM charts c JOIN apps a USING (appid)
+           WHERE c.rollup_date = ? ORDER BY c.rank""",
+        (latest_rollup,),
+    ):
+        rec = records.get(appid)
+        games.append(
+            {
+                "appid": appid,
+                "name": name,
+                "rank": rank,
+                "last_week_rank": lw if lw and lw > 0 else None,  # Steam usa -1/0 para "nuevo"
+                "peak_today": peak,
+                "current": current.get(appid),
+                "record": rec[0] if rec else None,
+                "record_ts": rec[1] if rec else None,
+            }
+        )
+
+    series = {}
+    for g in games[:SERIES_TOP_N]:
+        pts = db.execute(
+            "SELECT ts, players FROM snapshots WHERE appid = ? ORDER BY ts", (g["appid"],)
+        ).fetchall()
+        series[g["appid"]] = downsample(pts)
+
+    totals = downsample(
+        db.execute("SELECT ts, SUM(players) FROM snapshots GROUP BY ts ORDER BY ts").fetchall()
+    )
+
+    online_pts = db.execute("SELECT ms, users FROM online ORDER BY ms").fetchall()
+    peak_row = db.execute("SELECT peak FROM online_peak ORDER BY ms DESC LIMIT 1").fetchone()
+
+    payload = {
+        "generated_at": latest_ts,
+        "history_since": first_ts,
+        "snapshots": db.execute("SELECT COUNT(DISTINCT ts) FROM snapshots").fetchone()[0],
+        "rollup_date": latest_rollup,
+        "games": games,
+        "series": series,
+        "totals": totals,
+        "online": {
+            "current": online_pts[-1][1] if online_pts else None,
+            "current_ms": online_pts[-1][0] if online_pts else None,
+            "peak_72h": peak_row[0] if peak_row else None,  # pico que reporta Steam en su ventana
+            "history": downsample([(m // 1000, u) for m, u in online_pts], 800),
+            "source": STORE_CHARTS_URL,
+        },
+        "source": {
+            "ranking": CHARTS_URL,
+            "players": "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/",
+        },
+    }
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = OUT_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(OUT_PATH)
+    print(f"  exportado {OUT_PATH.relative_to(ROOT)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--loop", type=float, metavar="MIN", help="repetir cada MIN minutos")
+    parser.add_argument("--export-only", action="store_true", help="solo regenerar el JSON")
+    parser.add_argument("--strict", action="store_true",
+                        help="terminar con error si alguna fuente falló (para que GitHub Actions avise por correo)")
+    args = parser.parse_args()
+
+    db = open_db()
+    if args.export_only:
+        export(db)
+        return
+    while True:
+        if collect(db):
+            export(db)
+            write_static()
+        if not args.loop:
+            break
+        PROBLEMS.clear()
+        time.sleep(args.loop * 60)
+    if args.strict and PROBLEMS:
+        sys.exit("Fuentes con problemas: " + "; ".join(PROBLEMS))
+
+
+if __name__ == "__main__":
+    main()

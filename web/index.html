@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Juegos más jugados y consolas vendidas: Steam, PS5, Xbox, Switch</title>
+  <meta name="description" content="Jugadores de Steam en vivo, juegos más vendidos y deseados, y consolas vendidas de PS5, Switch y Xbox. Datos oficiales con fuente y fecha.">
+  <link data-site rel="canonical" href="https://ricardoaraoz.github.io/TelemetriaVideoJuegos/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="Telemetría de Videojuegos">
+  <meta property="og:title" content="Juegos más jugados y consolas vendidas: Steam, PlayStation, Xbox y Nintendo">
+  <meta property="og:description" content="Jugadores de Steam en vivo, más vendidos, más deseados y consolas vendidas, con datos oficiales.">
+  <meta data-site property="og:url" content="https://ricardoaraoz.github.io/TelemetriaVideoJuegos/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Juegos más jugados y consolas vendidas">
+  <meta name="twitter:description" content="Steam, PlayStation, Xbox y Nintendo lado a lado, con datos oficiales.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {"@type": "WebSite", "url": "https://ricardoaraoz.github.io/TelemetriaVideoJuegos/", "@id": "site", "name": "Telemetría de Videojuegos", "inLanguage": "es"},
+      {"@type": "Dataset",
+       "name": "Jugadores, ventas y rankings de videojuegos por plataforma",
+       "description": "Jugadores conectados a Steam, juegos más jugados, más vendidos y más deseados en Steam y Xbox, juegos gratis de Epic, consolas vendidas de Nintendo y PlayStation, usuarios activos de PlayStation e ingresos de Xbox. Cada cifra viene de la fuente oficial que se indica; los estimados de Xbox están marcados como tales.",
+       "inLanguage": "es",
+       "isAccessibleForFree": true,
+       "dateModified": "2026-12-04",
+       "keywords": ["videojuegos", "Steam", "PlayStation", "Xbox", "Nintendo Switch", "Epic Games", "juegos más jugados", "consolas más vendidas"],
+       "variableMeasured": ["Usuarios conectados a Steam", "Jugadores por juego", "Consolas vendidas", "Usuarios activos al mes", "Ingresos de Xbox"],
+       "distribution": [
+         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/steam.json"},
+         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/platforms.json"},
+         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/stores.json"},
+         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/xbox.json"},
+         {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "data/nintendo.json"}
+       ]}
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/echarts-5.5.1.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><path d="M2 14 L6 9 L9 12 L13 5 L18 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        Telemetría
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#consolas">Consolas</a>
+        <a href="#xbox">Xbox</a>
+        <a href="#populares">Lo más popular</a>
+        <a href="#vendidos">Más vendidos</a>
+        <a href="#deseados">Deseados</a>
+        <a href="#nintendo">Nintendo</a>
+        <a href="#steam">Steam</a>
+        <a href="#fuentes">Fuentes</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar tema">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Telemetría de videojuegos · datos oficiales</p>
+      <h1>Las plataformas de videojuegos, lado a lado</h1>
+      <p class="lede">Steam, PlayStation, Nintendo y Xbox en una sola página: cuánta gente juega, cuántas consolas se han vendido y qué es lo más popular en cada tienda. Cada dato dice de dónde viene.</p>
+      <div class="kpis" id="kpis" aria-live="polite">
+        <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+      </div>
+      <p class="stale" id="stale" hidden></p>
+      <p class="kpi-caveat">Cada plataforma publica una métrica distinta (conectados ahora, usuarios al mes, consolas vendidas), así que no se suman ni se comparan en una misma escala.</p>
+    </section>
+
+    <!-- Resumen en texto (lo escribe collector/site_static.py) -->
+    <section class="card" id="resumen">
+      <header class="card-head"><div><h2>Datos clave</h2></div></header>
+      <!-- RESUMEN:INICIO -->
+      <p class="sub">Actualizado el 4 de diciembre de 2026. Resumen en texto de las gráficas de esta página.</p>
+      <ul class="facts">
+        <li><b>Steam:</b> 34.9 millones de usuarios conectados al 4 de diciembre de 2026 (pico de 39.1 millones en las últimas 72 horas). Fuente: Steam.</li>
+        <li><b>Juegos más jugados en Steam ahora:</b> Counter-Strike 2 (1,084,938 jugadores), Dota 2 (1,018,878 jugadores), ROB RUN (371,045 jugadores), PUBG: BATTLEGROUNDS (358,861 jugadores), Bongo Cat (192,096 jugadores). Fuente: Steam Web API.</li>
+        <li><b>Más vendidos de la semana en Steam (EE.UU.):</b> Apex Legends, Warhammer 40,000: Dawn of War IV, Counter-Strike 2, Cyberpunk 2077, Red Dead Redemption 2. Fuente: Steam Top Sellers.</li>
+        <li><b>Más deseados en Steam:</b> Deadlock, Dear Passengers, Light No Fire, Fable, Blight: Survival. Fuente: Steam Top Wishlisted.</li>
+        <li><b>Consolas vendidas:</b> Nintendo Switch: 157.2 millones (al 30 de septiembre de 2026); PlayStation 5: más de 100 millones (al 10 de noviembre de 2026); Nintendo Switch 2: 26.35 millones (al 30 de septiembre de 2026). Fuentes: Nintendo IR y Sony Interactive.</li>
+        <li><b>Xbox Series X|S:</b> Microsoft no publica ventas; los analistas estiman unos 37 millones (John Welfare y VGChartz, 2026).</li>
+        <li><b>PlayStation:</b> 127 millones de usuarios activos al mes (septiembre de 2026). Fuente: Sony.</li>
+        <li><b>Suscriptores de Game Pass:</b> 34 millones oficiales en febrero de 2024; unos 30 millones en julio de 2026 según The Wall Street Journal, sin confirmar por Microsoft.</li>
+        <li><b>Juego más vendido de Switch 2:</b> Mario Kart World, 16.48 millones (al 30 de septiembre de 2026). Fuente: Nintendo IR.</li>
+        <li><b>Gratis en Epic Games Store:</b> Strange Antiquities, hasta el 10 de diciembre de 2026.</li>
+      </ul>
+      <!-- RESUMEN:FIN -->
+    </section>
+
+    <!-- A. Consolas vendidas -->
+    <section class="card" id="consolas">
+      <header class="card-head">
+        <div>
+          <h2>Consolas vendidas</h2>
+          <p class="sub" id="hwSub">Millones de unidades en el mundo desde su lanzamiento, según cada empresa.</p>
+        </div>
+        <span class="badges"><span class="badge badge-real">Oficial · Nintendo y Sony</span><span class="badge badge-est">Xbox: estimado</span></span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Consolas" data-control="hwScope">
+          <button type="button" data-value="current" aria-pressed="true">En venta</button>
+          <button type="button" data-value="all" aria-pressed="false">Incluir anteriores</button>
+        </div>
+      </div>
+      <div class="chart" id="chartHw" role="img" aria-label="Barras horizontales con consolas vendidas por plataforma"></div>
+      <footer class="card-foot">
+        <span id="hwFoot"></span>
+        <button type="button" class="link-btn" data-table="chartHw">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartHw" hidden></div>
+    </section>
+
+    <!-- B. PS5 por trimestre -->
+    <section class="card" id="ps5q">
+      <header class="card-head">
+        <div>
+          <h2>Ritmo de ventas de PS5</h2>
+          <p class="sub">Millones de consolas enviadas a tiendas en cada trimestre fiscal de Sony (abril a marzo).</p>
+        </div>
+        <span class="badge badge-real">Oficial · Sony</span>
+      </header>
+      <div class="chart" id="chartPs5q" role="img" aria-label="Columnas con ventas trimestrales de PS5"></div>
+      <footer class="card-foot">
+        <span>Fuente: <a href="https://sonyinteractive.com/en/our-company/business-data-sales/" target="_blank" rel="noopener">Sony Interactive · Business Data &amp; Sales</a>. Las barras oscuras son el tercer trimestre (oct–dic), la temporada navideña. Incluye devueltos y reacondicionados.</span>
+        <button type="button" class="link-btn" data-table="chartPs5q">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartPs5q" hidden></div>
+    </section>
+
+    <!-- B2. Xbox: ingresos -->
+    <section class="card" id="xbox">
+      <header class="card-head">
+        <div>
+          <h2>Xbox: cómo van sus ingresos</h2>
+          <p class="sub">Microsoft no publica consolas vendidas ni usuarios activos. Lo que sí reporta cada trimestre es cuánto cambiaron sus ingresos de contenido y servicios (juegos, Game Pass y servicios) frente al año anterior. Abajo, los estimados de terceros.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Microsoft (SEC)</span>
+      </header>
+      <div class="chart" id="chartXbox" role="img" aria-label="Barras con el cambio porcentual de ingresos de Xbox por trimestre"></div>
+      <footer class="card-foot">
+        <span id="xboxFoot"></span>
+        <button type="button" class="link-btn" data-table="chartXbox">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartXbox" hidden></div>
+      <div class="est-head"><span class="badge badge-est">Estimado</span> Lo que Microsoft no publica, según analistas y prensa</div>
+      <div class="est-grid" id="xboxEst"></div>
+    </section>
+
+    <!-- C. Lo más popular en cada plataforma -->
+    <section class="card" id="populares">
+      <header class="card-head">
+        <div>
+          <h2>Lo más popular en cada plataforma</h2>
+          <p class="sub">Cada columna usa la métrica que publica esa plataforma, por eso se leen por separado.</p>
+        </div>
+        <span class="badge badge-real">Oficial · 5 fuentes</span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Cantidad" data-control="popCount">
+          <button type="button" data-value="5" aria-pressed="false">Top 5</button>
+          <button type="button" data-value="10" aria-pressed="true">Top 10</button>
+        </div>
+        <div class="seg" role="group" aria-label="Región de PS Store" data-control="psRegion">
+          <button type="button" data-value="us" aria-pressed="true">PS Store EE.UU./Canadá</button>
+          <button type="button" data-value="eu" aria-pressed="false">PS Store Europa</button>
+        </div>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="overlap" id="overlap"></div>
+    </section>
+
+    <!-- C2. Más vendidos en Steam -->
+    <section class="card" id="vendidos">
+      <header class="card-head">
+        <div>
+          <h2>Lo más vendido esta semana en Steam</h2>
+          <p class="sub" id="sellSub">Juegos que más dinero hicieron en Steam en la semana (EE.UU.), con su cambio frente a la semana anterior.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam</span>
+      </header>
+      <ol class="wish" id="sellList"></ol>
+      <footer class="card-foot">
+        <span>Steam ordena por ingresos y no publica cifras. Los juegos gratuitos entran por lo que venden dentro del juego. Fuente: <a href="https://store.steampowered.com/charts/topsellers/US" target="_blank" rel="noopener">Steam · Top Sellers</a>.</span>
+      </footer>
+    </section>
+
+    <!-- D. Lo que viene -->
+    <section class="card" id="deseados">
+      <header class="card-head">
+        <div>
+          <h2>Lo más deseado</h2>
+          <p class="sub" id="wishSub">Juegos que más gente agregó a su lista de deseos. En Steam casi todos aún no salen; en Xbox la lista incluye juegos ya a la venta que la gente quiere comprar.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam y Xbox</span>
+      </header>
+      <div class="wish-cols">
+        <div class="col">
+          <div class="col-head"><div class="col-platform">Steam</div><div class="col-metric">Más deseados · EE.UU.</div><div class="col-date" id="wishSteamDate"></div></div>
+          <ol id="wishSteam"></ol>
+          <div class="col-src">Fuente: <a href="https://store.steampowered.com/search/?filter=popularwishlist" target="_blank" rel="noopener">Steam · Top Wishlisted</a></div>
+        </div>
+        <div class="col">
+          <div class="col-head"><div class="col-platform">Tienda Xbox · Series X|S</div><div class="col-metric">Más deseados · EE.UU.</div><div class="col-date" id="wishXboxDate"></div></div>
+          <ol id="wishList"></ol>
+          <div class="col-src">Fuente: <a href="https://www.xbox.com/en-US/games/browse?PlayWith=XboxSeriesX%7CS&amp;orderby=WishlistCountTotal+desc" target="_blank" rel="noopener">xbox.com</a></div>
+        </div>
+      </div>
+      <div class="overlap" id="wishOverlap"></div>
+      <footer class="card-foot">
+        <span>Solo posiciones: ninguna tienda publica cuántas personas tienen cada juego en su lista. La fecha es la que muestra cada tienda; «sin fecha» = la tienda no la muestra. Steam incluye juegos ya en acceso anticipado.</span>
+      </footer>
+    </section>
+
+    <!-- D2. Epic -->
+    <section class="card" id="epic">
+      <header class="card-head">
+        <div>
+          <h2>Gratis en la Epic Games Store</h2>
+          <p class="sub" id="epicSub">El juego que Epic regala cada semana, y el que sigue.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Epic</span>
+      </header>
+      <div class="epic-grid" id="epicFree"></div>
+      <footer class="card-foot">
+        <span>Epic no publica jugadores ni ventas por juego, y sus listas de más vendidos no se pueden leer de forma automática. Lo que sí expone abiertamente es su promoción semanal. Fuente: <a href="https://store.epicgames.com/en-US/free-games" target="_blank" rel="noopener">Epic · Free Games</a>.</span>
+      </footer>
+    </section>
+
+    <!-- 4. Nintendo -->
+    <section class="card" id="nintendo">
+      <header class="card-head">
+        <div>
+          <h2>Los más vendidos de Nintendo</h2>
+          <p class="sub" id="ninSub">Millones de unidades vendidas en el mundo desde su lanzamiento.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Nintendo IR</span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Plataforma" data-control="ninPlatform" id="ninTabs"></div>
+      </div>
+      <div class="chart chart-tall" id="chartNin" role="img" aria-label="Barras horizontales con los juegos más vendidos de Nintendo"></div>
+      <footer class="card-foot">
+        <span id="ninFoot"></span>
+        <button type="button" class="link-btn" data-table="chartNin">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartNin" hidden></div>
+    </section>
+
+    <div class="group-head" id="steam">
+      <h2>Steam en detalle</h2>
+      <p>La única plataforma que publica jugadores en vivo por juego.</p>
+    </div>
+
+    <!-- Usuarios conectados a Steam -->
+    <section class="card" id="online">
+      <header class="card-head">
+        <div>
+          <h2>Usuarios conectados a Steam</h2>
+          <p class="sub" id="onlineSub">Toda la plataforma, cada 30 minutos.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam Charts</span>
+      </header>
+      <div class="chart" id="chartOnline" role="img" aria-label="Línea con usuarios conectados a Steam"></div>
+      <footer class="card-foot">
+        <span>Fuente: <a href="https://store.steampowered.com/charts/" target="_blank" rel="noopener">store.steampowered.com/charts</a>. Steam muestra las últimas 72 horas; el recolector guarda cada captura para acumular más historial.</span>
+      </footer>
+    </section>
+
+    <!-- 1. Más jugados ahora -->
+    <section class="card" id="ahora">
+      <header class="card-head">
+        <div>
+          <h2>Los más jugados en Steam ahora</h2>
+          <p class="sub" id="nowSub">Jugadores conectados en este momento.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam Web API</span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Métrica" data-control="nowMetric">
+          <button type="button" data-value="current" aria-pressed="true">Jugadores ahora</button>
+          <button type="button" data-value="peak_today" aria-pressed="false">Pico reportado</button>
+        </div>
+        <div class="seg" role="group" aria-label="Cantidad de juegos" data-control="nowCount">
+          <button type="button" data-value="10" aria-pressed="false">Top 10</button>
+          <button type="button" data-value="20" aria-pressed="true">Top 20</button>
+          <button type="button" data-value="30" aria-pressed="false">Top 30</button>
+        </div>
+      </div>
+      <div class="chart chart-tall" id="chartNow" role="img" aria-label="Barras horizontales con los juegos más jugados en Steam"></div>
+      <footer class="card-foot">
+        <span>Fuente: <a href="https://partner.steamgames.com/doc/webapi/isteamuserstats" target="_blank" rel="noopener">ISteamUserStats</a> y <a href="https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/" target="_blank" rel="noopener">GetMostPlayedGames</a>.</span>
+        <button type="button" class="link-btn" data-table="chartNow">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartNow" hidden></div>
+    </section>
+
+    <!-- 2. Historial -->
+    <section class="card" id="historial">
+      <header class="card-head">
+        <div>
+          <h2>Jugadores en el tiempo</h2>
+          <p class="sub" id="histSub">Elige hasta 5 juegos para comparar.</p>
+        </div>
+        <span class="badge badge-real">Oficial · historial propio</span>
+      </header>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Rango de tiempo" data-control="histRange">
+          <button type="button" data-value="1" aria-pressed="false">24 h</button>
+          <button type="button" data-value="7" aria-pressed="false">7 días</button>
+          <button type="button" data-value="30" aria-pressed="false">30 días</button>
+          <button type="button" data-value="0" aria-pressed="true">Todo</button>
+        </div>
+        <label class="picker">
+          <span class="sr-only">Agregar juego</span>
+          <select id="histAdd"><option value="">+ Agregar juego</option></select>
+        </label>
+      </div>
+      <div class="chips" id="histChips" aria-label="Juegos seleccionados"></div>
+      <div class="chart" id="chartHist" role="img" aria-label="Líneas con jugadores a lo largo del tiempo"></div>
+      <footer class="card-foot">
+        <span id="histFoot">Steam no guarda historial público: esta serie se arma con capturas propias cada 15 minutos.</span>
+        <button type="button" class="link-btn" data-table="chartHist">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartHist" hidden></div>
+    </section>
+
+    <!-- 3. Ranking semanal -->
+    <section class="card" id="ranking">
+      <header class="card-head">
+        <div>
+          <h2>Quién sube y quién baja en el ranking</h2>
+          <p class="sub" id="rankSub">Puestos ganados o perdidos en el top 100 de Steam frente a la semana anterior.</p>
+        </div>
+        <span class="badge badge-real">Oficial · Steam Charts</span>
+      </header>
+      <div class="chart chart-tall" id="chartRank" role="img" aria-label="Barras divergentes con cambios de puesto en el ranking"></div>
+      <footer class="card-foot">
+        <span>Los juegos que entraron nuevos al top 100 no aparecen porque no tienen puesto anterior.</span>
+        <button type="button" class="link-btn" data-table="chartRank">Ver tabla</button>
+      </footer>
+      <div class="table-wrap" id="table-chartRank" hidden></div>
+    </section>
+
+    <!-- 5. Fuentes -->
+    <section class="card prose" id="fuentes">
+      <header class="card-head">
+        <div>
+          <h2>Fuentes y qué tan reales son los datos</h2>
+          <p class="sub">Qué viene de cada plataforma y qué falta por agregar.</p>
+        </div>
+      </header>
+      <div class="table-plain">
+        <table>
+          <thead>
+            <tr><th>Fuente</th><th>Qué da</th><th>Frecuencia</th><th>Tipo de dato</th><th>En esta página</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Steam Web API</td><td>Jugadores conectados por juego</td><td>Cada 15 min (recolector propio)</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Steam Charts (GetMostPlayedGames)</td><td>Top 100, pico de jugadores y puesto de la semana anterior</td><td>Diario, con ~2 días de retraso</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Nintendo IR</td><td>Ventas acumuladas por título y consola</td><td>Trimestral</td><td>Real (solo juegos de Nintendo)</td><td>Sí</td></tr>
+            <tr><td>Nintendo IR (hardware)</td><td>Consolas vendidas por plataforma</td><td>Trimestral</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Sony Interactive (Business Data &amp; Sales)</td><td>Consolas PlayStation enviadas a tiendas, total y por trimestre</td><td>Trimestral</td><td>Real (sell-in, «más de»)</td><td>Sí</td></tr>
+            <tr><td>Reporte trimestral de Sony (vía GamesBeat)</td><td>Usuarios activos al mes en PlayStation</td><td>Trimestral</td><td>Real, sin desglose por juego</td><td>Sí</td></tr>
+            <tr><td>PlayStation Blog</td><td>Ranking mensual de descargas de PS Store</td><td>Mensual</td><td>Real, sin cifras</td><td>Sí (octubre 2026)</td></tr>
+            <tr><td>Steam Charts (tienda)</td><td>Usuarios conectados a toda la plataforma</td><td>Cada 30 min</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Comunicados trimestrales de Microsoft (SEC)</td><td>Cambio % en ingresos de contenido y servicios de Xbox; ingresos de Xbox en dólares (desde jul–sep 2026)</td><td>Trimestral</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Tienda de Xbox (xbox.com)</td><td>Rankings «Most Popular» y «Most Wishlisted» de Series X|S</td><td>Cada 15 min (recolector propio)</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Microsoft</td><td>Consolas Xbox vendidas, usuarios activos, suscriptores de Game Pass (último dato oficial: 34 M en feb 2024)</td><td>—</td><td>No publicado</td><td>Solo Game Pass 2024</td></tr>
+            <tr><td>John Welfare (Install Base) y VGChartz</td><td>Consolas Xbox Series X|S vendidas</td><td>Irregular / semanal</td><td>Estimado</td><td>Sí, marcado «estimado»</td></tr>
+            <tr><td>The Wall Street Journal (vía prensa)</td><td>Suscriptores de Game Pass (≈ 30 M, jul 2026, fuente anónima)</td><td>Ocasional</td><td>Reportado, no confirmado</td><td>Sí, marcado «estimado»</td></tr>
+            <tr><td>Steam Top Wishlisted</td><td>Ranking de juegos más deseados</td><td>Cada corrida del recolector</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos, con el puesto de la semana anterior</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Epic Games Store (Free Games)</td><td>Juego gratis de la semana y el siguiente</td><td>Semanal</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Epic Games Store (más vendidos, más jugados)</td><td>Rankings de la tienda</td><td>—</td><td>Bloquea la lectura automática</td><td>No</td></tr>
+            <tr><td>PlayStation Store (preventas)</td><td>Juegos en preventa</td><td>—</td><td>Solo por API interna, no pública</td><td>No</td></tr>
+            <tr><td>SteamSpy</td><td>Nombre del juego cuando la tienda no lo muestra en la región</td><td>Al descubrir un juego nuevo</td><td>Solo el nombre</td><td>Sí (solo nombres)</td></tr>
+            <tr><td>SteamSpy</td><td>Dueños estimados por juego</td><td>Diario</td><td>Estimado</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine">Esta página no está afiliada con Valve, Nintendo, Sony, Microsoft ni Epic Games. Los nombres de los juegos son de sus respectivos dueños.</p>
+    </section>
+  </main>
+
+  <div class="tooltip-anchor" aria-hidden="true"></div>
+</body>
+</html>
