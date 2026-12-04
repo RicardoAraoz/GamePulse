@@ -89,6 +89,10 @@ jobs:
             echo "No hay respaldo todavía"
           fi
 
+      # Los datos capturados a mano mandan desde el repositorio, no desde la caché
+      - name: Usar los datos capturados a mano
+        run: git checkout -- web/data/platforms.json web/data/nintendo.json
+
       - name: Instalar Pillow (imágenes para compartir)
         run: pip install --quiet pillow
 
