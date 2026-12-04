@@ -340,7 +340,7 @@ def game_page(it, base, updated, related, updated_iso):
         extra += '  <meta name="robots" content="noindex, follow">\n'
     if it["series"]:
         extra += f'  <script src="{rel}vendor/echarts-5.5.1.min.js" defer></script>\n'
-    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra)]
+    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS)]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <a href="{rel}juegos/">Juegos</a> › <span>{e(name)}</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>{e(name)}</h1>\n')
@@ -409,7 +409,7 @@ def index_page(games, base, updated, updated_iso):
             {"@type": "ListItem", "position": 2, "name": "Juegos", "item": url}]},
     ]}
     extra = f'  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
-    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra)]
+    out = [HEAD.format(title=e(title), desc=e(desc), url=url, base=base, rel=rel, extra_head=extra + ANALYTICS)]
     out.append('  <main class="wrap game">\n')
     out.append(f'    <nav class="crumbs" aria-label="Ruta"><a href="{rel}">GamePulse</a> › <span>Juegos</span></nav>\n')
     out.append(f'    <section class="game-hero">\n      <h1>Juegos</h1>\n      <p class="lede">{len(games)} juegos aparecen hoy en alguna lista oficial de Steam, Xbox, PlayStation Store o Nintendo. Actualizado el <time datetime="{updated_iso}">{updated}</time>.</p>\n')
@@ -432,7 +432,12 @@ def index_page(games, base, updated, updated_iso):
     return "".join(out)
 
 
-def write_game_pages(web, base, load):
+ANALYTICS = ""  # etiqueta de GoatCounter; la pone write_game_pages
+
+
+def write_game_pages(web, base, load, analytics=""):
+    global ANALYTICS
+    ANALYTICS = analytics
     steam, stores, xbox = load("steam.json"), load("stores.json"), load("xbox.json")
     plat, nin = load("platforms.json"), load("nintendo.json")
     games = collect_games(steam, stores, xbox, plat, nin)

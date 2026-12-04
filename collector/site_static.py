@@ -42,6 +42,16 @@ def site_config():
         return {}
 
 
+def analytics_tag():
+    """GoatCounter: cuenta visitas y de dónde llegan (Google, ChatGPT, Perplexity…) sin cookies ni datos personales.
+    Se activa poniendo el código de la cuenta en site.json → "goatcounter" (p. ej. "gamepulse" para gamepulse.goatcounter.com)."""
+    code = (os.environ.get("GOATCOUNTER") or site_config().get("goatcounter") or "").strip()
+    if not re.fullmatch(r"[a-z0-9-]{2,50}", code):
+        return ""
+    return (f'  <script data-goatcounter="https://{code}.goatcounter.com/count" '
+            'async src="https://gc.zgo.at/count.js"></script>\n')
+
+
 VERIFY_TAGS = {"google_verification": "google-site-verification", "bing_verification": "msvalidate.01"}
 
 
@@ -208,6 +218,9 @@ def write_static():
     page = re.sub(r'(<(?:link|meta) data-site [^>]*?(?:href|content)=")[^"]*', lambda m: m.group(1) + url, page)
     page = re.sub(r'(<meta data-site-img [^>]*?content=")[^"]*', lambda m: m.group(1) + url + "og.png", page)
     page = verification_tags(page)
+    tag = analytics_tag()
+    page = re.sub(r"(<!-- ANALITICA:INICIO -->\n).*?(  <!-- ANALITICA:FIN -->)",
+                  lambda m: m.group(1) + tag + m.group(2), page, flags=re.S)
     index.write_text(page, encoding="utf-8")
 
     (WEB / "robots.txt").write_text(
@@ -219,7 +232,7 @@ def write_static():
         "# User-agent: GPTBot\n# User-agent: ClaudeBot\n# User-agent: Google-Extended\n"
         "# User-agent: Applebot-Extended\n# User-agent: CCBot\n# Disallow: /\n\n"
         f"User-agent: *\nAllow: /\n\nSitemap: {url}sitemap.xml\n", encoding="utf-8")
-    pages = write_game_pages(WEB, url, load)
+    pages = write_game_pages(WEB, url, load, tag)
     locs = [url, f"{url}juegos/"] + [url + p for p in pages]
     (WEB / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'

@@ -72,6 +72,13 @@ automática lleva más de 3 horas sin actualizarse.
 5. Bing: en <https://www.bing.com/webmasters> puedes importar el sitio desde Search Console;
    si te pide etiqueta, va en `bing_verification`.
 
+## Visitas (GoatCounter)
+
+La página cuenta visitas con [GoatCounter](https://www.goatcounter.com): sin cookies ni datos personales,
+así que no necesita aviso de cookies. Muestra de dónde llega la gente, incluidos ChatGPT (`chatgpt.com`),
+Perplexity, Copilot y Google. Para activarlo, crea la cuenta y pon su código en `site.json`
+(`"goatcounter": "gamepulse"` para `gamepulse.goatcounter.com`). Vacío, no se carga nada.
+
 ## Imagen para compartir
 
 `web/og.png` (1200×630) es la vista previa en WhatsApp, X, Discord, etc. Su fuente es
