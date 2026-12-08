@@ -69,7 +69,7 @@ automática lleva más de 3 horas sin actualizarse.
 2. En el repositorio: Settings → Pages → Source: **GitHub Actions**.
 3. Actions → «Recolectar y publicar» → Run workflow. Cada push a `main` también publica.
 4. Cambia la URL de `site.json` por la real (`https://<usuario>.github.io/<repo>/`).
-5. El horario ya está activo: se actualiza cada hora (minuto 7, UTC). El día 1 de cada mes
+5. El horario ya está activo: se pide cada hora (minuto 7, UTC), pero GitHub retrasa los horarios y en la práctica corre unas pocas veces al día. El día 1 de cada mes
    hace un commit vacío, porque GitHub apaga los horarios tras 60 días sin commits.
 
 ## Buscadores (Google y Bing)

@@ -626,7 +626,9 @@
 
   // ---------- Datos atrasados ----------
   // Fuentes automáticas: si la última captura es más vieja que esto, algo dejó de funcionar.
-  const STALE_HOURS = 3;
+  // El horario de GitHub Actions se pide cada hora, pero GitHub lo corre con retrasos (en la
+  // práctica, unas pocas veces al día), así que el aviso solo salta si pasa un día entero.
+  const STALE_HOURS = 24;
   function renderStale() {
     const now = Date.now() / 1000, out = [];
     const chk = (name, ts, href) => { if (ts && now - ts > STALE_HOURS * 3600) out.push(`<a href="${href}">${name}</a> (${timeAgo(ts)})`); };
@@ -636,6 +638,11 @@
     if (st.steam_top_sellers) chk(L("Steam más vendidos", "Steam top sellers"), st.steam_top_sellers.fetched_at, "#vendidos");
     if (st.steam_wishlist) chk(L("Steam más deseados", "Steam most wishlisted"), st.steam_wishlist.fetched_at, "#deseados");
     if (st.epic_free) chk(L("Epic gratis", "Epic free"), st.epic_free.fetched_at, "#epic");
+    // Arriba de la portada: qué tan reciente es la última captura automática.
+    const stamps = [state.steam && state.steam.generated_at, state.xbox && state.xbox.generated_at,
+      st.steam_top_sellers && st.steam_top_sellers.fetched_at].filter(Boolean);
+    const fresh = $("#freshness");
+    if (fresh && stamps.length) fresh.textContent = L(`última captura ${timeAgo(Math.max(...stamps))}`, `last update ${timeAgo(Math.max(...stamps))}`);
     const el = $("#stale");
     el.hidden = !out.length;
     el.innerHTML = out.length ? L(`<b>Datos atrasados:</b> ${out.join(", ")}. El recolector no ha corrido o una tienda cambió su página.`,

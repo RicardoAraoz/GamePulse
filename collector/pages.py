@@ -197,7 +197,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     o = [head(title, cut(lede), es_path, base, ld, img)]
     o.append('  <main class="wrap game">\n')
     o.append(crumbs(rel, (T("Resumen semanal", "Weekly summary"), "semana/"), (wk, None)))
-    badge = "" if closed else f'<span class="badge">{T("En curso · se actualiza cada hora", "In progress · updated every hour")}</span>'
+    badge = "" if closed else f'<span class="badge">{T("En curso · se actualiza varias veces al día", "In progress · updated several times a day")}</span>'
     o.append(f'    <section class="game-hero">\n      <h1>{T("Semana del", "Week of")} {drange(mon, sun)}</h1>\n'
              f'      <p class="lede">{e(lede)}</p>\n      <p class="game-links">{badge}</p>\n    </section>\n')
     if since > mon:
@@ -274,7 +274,7 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
     if next_code:
         nav.append(f'<a href="{rel}{W}/{next_code}/">{T("Semana siguiente", "Next week")} ›</a>')
     o.append(f'    <p class="index-note">{T("Fuentes", "Sources")}: {src_links(["Steam Charts", "Steam Web API", "Tienda de Xbox", "Epic Games Store"])}. '
-             + T("Los picos y promedios son cuentas de Ludoradar con sus capturas de cada hora.", "Peaks and averages are Ludoradar calculations from its hourly snapshots.") + "</p>\n")
+             + T("Los picos y promedios son cuentas de Ludoradar con sus capturas automáticas.", "Peaks and averages are Ludoradar calculations from its automatic snapshots.") + "</p>\n")
     o.append(f'    <p class="game-links">{" · ".join(nav)}</p>\n  </main>\n')
     o.append(foot_html(es_path))
     return "".join(o)
@@ -519,10 +519,10 @@ ABOUT_Q = [
       "free games promotion; Nintendo's and Sony's quarterly reports; the PlayStation Blog for the most downloaded games; "
       "and Microsoft's earnings releases. The full list, with links, is in the Sources section of the home page.")),
     (("¿Cada cuánto se actualiza?",
-      "Steam, Xbox y Epic se consultan cada hora de forma automática. Las cifras de Nintendo, Sony y Microsoft cambian cuando cada empresa "
+      "Steam, Xbox y Epic se consultan de forma automática varias veces al día. Las cifras de Nintendo, Sony y Microsoft cambian cuando cada empresa "
       "publica su reporte trimestral y se capturan a mano. Si una fuente falla, la página muestra su último dato y un aviso de datos atrasados."),
      ("How often is it updated?",
-      "Steam, Xbox and Epic are checked automatically every hour. Nintendo, Sony and Microsoft figures change when each company "
+      "Steam, Xbox and Epic are checked automatically several times a day. Nintendo, Sony and Microsoft figures change when each company "
       "publishes its quarterly report and are entered by hand. If a source fails, the page shows its last figure and a stale-data notice.")),
     (("¿Qué no hace Ludoradar?",
       "No inventa cifras de venta. Las tiendas solo publican el orden de sus listas, así que Ludoradar muestra posiciones, no unidades. "
@@ -531,10 +531,10 @@ ABOUT_Q = [
       "It doesn't make up sales figures. Stores only publish the order of their lists, so Ludoradar shows positions, not units. "
       "The only exception is Xbox Series X|S consoles, which Microsoft doesn't publish: the analyst estimate is shown, marked “Estimate”.")),
     (("¿Cómo se calcula el historial de jugadores?",
-      "Steam solo informa cuántos jugadores hay en este momento. Ludoradar guarda esa cifra cada hora para los 100 juegos más jugados y "
+      "Steam solo informa cuántos jugadores hay en este momento. Ludoradar guarda esa cifra varias veces al día para los 100 juegos más jugados y "
       "con eso arma las gráficas, los picos y los resúmenes semanales. El historial empieza el día en que Ludoradar comenzó a registrar."),
      ("How is the player history calculated?",
-      "Steam only reports how many players there are right now. Ludoradar saves that figure every hour for the 100 most played games and "
+      "Steam only reports how many players there are right now. Ludoradar saves that figure several times a day for the 100 most played games and "
       "builds the charts, peaks and weekly summaries from it. The history starts on the day Ludoradar began tracking.")),
     (("¿Puedo usar los datos?",
       "Sí. Los datos de Ludoradar están en archivos JSON públicos dentro del sitio (carpeta data) y el código es abierto en GitHub. "
@@ -718,8 +718,8 @@ def write_fortnite(web, base, f, updated_iso):
                T("Solo de forma aproximada. Steam publica los jugadores de cada juego en el momento de la consulta; Epic publica el máximo de cada hora de todo Fortnite. Fortnite no está en Steam.",
                  "Only roughly. Steam publishes each game's players at the moment of the query; Epic publishes the hourly peak for all of Fortnite. Fortnite isn't on Steam.")),
               (T("¿De dónde salen los datos?", "Where does the data come from?"),
-               T("De la Fortnite Data API, una API pública y oficial de Epic Games. Ludoradar la consulta cada hora.",
-                 "From the Fortnite Data API, an official public Epic Games API. Ludoradar checks it every hour."))]
+               T("De la Fortnite Data API, una API pública y oficial de Epic Games. Ludoradar la consulta varias veces al día.",
+                 "From the Fortnite Data API, an official public Epic Games API. Ludoradar checks it several times a day."))]
         o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Preguntas frecuentes", "FAQ")}</h2></div></header>\n')
         for q, a in qa:
             o.append(f'      <div class="qa"><h3>{e(q)}</h3><p>{e(a)}</p></div>\n')
