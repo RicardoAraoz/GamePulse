@@ -226,8 +226,8 @@ BODY = [
     ('<div class="col-metric">Más deseados · EE.UU.</div>', '<div class="col-metric">Most wishlisted · US</div>', 2),
     ('<div class="col-src">Fuente:', '<div class="col-src">Source:', 2),
     ('<div class="col-platform">Tienda Xbox · Series X|S</div>', '<div class="col-platform">Xbox Store · Series X|S</div>'),
-    ("Solo posiciones: ninguna tienda publica cuántas personas tienen cada juego en su lista. La fecha es la que muestra cada tienda; «sin fecha» = la tienda no la muestra. Steam incluye juegos ya en acceso anticipado.",
-     "Positions only: no store publishes how many people have each game on their list. The date is the one each store shows; “no date” = the store doesn't show one. Steam includes games already in early access."),
+    ("Solo posiciones: ninguna tienda publica cuántas personas tienen cada juego en su lista. La fecha es la que muestra cada tienda; «sin fecha» = Steam no la muestra. En Xbox solo se marca la fecha de los juegos que aún no salen. Steam incluye juegos ya en acceso anticipado.",
+     "Positions only: no store publishes how many people have each game on their list. The date is the one each store shows; “no date” = Steam doesn't show one. On Xbox only games not yet released carry a date. Steam includes games already in early access."),
     # Epic
     ("<h2>Gratis en la Epic Games Store</h2>", "<h2>Free on the Epic Games Store</h2>"),
     ("El juego que Epic regala cada semana, y el que sigue.", "The game Epic gives away each week, and the next one."),

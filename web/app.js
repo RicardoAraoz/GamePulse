@@ -609,7 +609,8 @@
     if (xb && xb.most_wishlisted) {
       $("#wishXboxDate").textContent = L(`Captura de ${timeAgo(xb.generated_at)}`, `Captured ${timeAgo(xb.generated_at)}`);
       $("#wishList").innerHTML = xb.most_wishlisted.items.slice(0, N).map((it) => {
-        const tag = it.upcoming ? `<span class="tag tag-soon">${dLong(it.release_date)}</span>` : !it.release_date ? NODATE() : "<span></span>";
+        // Xbox no da fecha de algunos juegos ya lanzados (GTA VI, Forza Horizon 6): sin fecha no se sabe, así que no se etiqueta
+        const tag = it.upcoming ? `<span class="tag tag-soon">${dLong(it.release_date)}</span>` : "<span></span>";
         return `<li><span class="pos">${it.rank}</span><span class="nm" title="${esc(it.title)}">${gl(it.name)}</span>${tag}</li>`;
       }).join("");
     } else $("#wishList").innerHTML = `<li><span></span><span class="nm">${L("Corre el recolector.", "Run the collector.")}</span><span></span></li>`;
