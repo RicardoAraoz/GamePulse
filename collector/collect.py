@@ -217,7 +217,25 @@ def open_db():
         CREATE INDEX IF NOT EXISTS idx_snap_app ON snapshots (appid, ts);
         """
     )
+    migrate_online_peak(db)
     return db
+
+
+def migrate_online_peak(db):
+    """Una sola vez: los picos de 72 h se guardaban con la hora de la captura; se pasan a la hora del punto más alto
+    de esas 72 h, para que el resumen semanal cuente cada pico en la semana en que ocurrió."""
+    if db.execute("PRAGMA user_version").fetchone()[0] >= 1:
+        return
+    fixed = {}
+    for ms, peak in db.execute("SELECT ms, peak FROM online_peak").fetchall():
+        row = db.execute("SELECT ms FROM online WHERE ms > ? AND ms <= ? ORDER BY users DESC, ms LIMIT 1",
+                         (ms - 72 * 3600 * 1000, ms)).fetchone()
+        at = row[0] if row else ms
+        fixed[at] = max(peak, fixed.get(at, 0))
+    db.execute("DELETE FROM online_peak")
+    db.executemany("INSERT INTO online_peak VALUES (?, ?)", list(fixed.items()))
+    db.execute("PRAGMA user_version = 1")
+    db.commit()
 
 
 def ensure_names(db, appids):
@@ -266,7 +284,9 @@ def collect_online(db):
     peak = re.search(r'"nPeak":(\d+)', block)
     db.executemany("INSERT OR REPLACE INTO online VALUES (?, ?)", points)
     if peak and points:
-        db.execute("INSERT OR REPLACE INTO online_peak VALUES (?, ?)", (points[-1][0], int(peak.group(1))))
+        # El pico de 72 h se guarda con la hora del punto más alto de la serie, no con la de la captura:
+        # si no, un pico del domingo cuenta también para la semana siguiente en el resumen semanal.
+        db.execute("INSERT OR REPLACE INTO online_peak VALUES (?, ?)", (max(points, key=lambda p: p[1])[0], int(peak.group(1))))
     db.commit()
     print(f"  usuarios conectados a Steam: {len(points)} puntos")
 

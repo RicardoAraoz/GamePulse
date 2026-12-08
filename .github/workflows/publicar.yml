@@ -160,7 +160,12 @@ jobs:
         run: |
           # La primera vez crea el proyecto de Pages (si ya existe, este paso no hace nada)
           npx --yes wrangler@4.171.0 pages project create "$CF_PROJECT" --production-branch=main >/dev/null 2>&1 || true
+          # Cloudflare sirve el sitio desde la raíz: su 404 no puede llevar la ruta de GitHub Pages (/GamePulse/).
+          # Se reescribe solo para este envío y luego se restaura la de GitHub Pages.
+          cp web/404.html "$RUNNER_TEMP/404.html"
+          python3 -c "import sys; sys.path.insert(0, 'collector'); import site_static; site_static.write_404('/')"
           npx --yes wrangler@4.171.0 pages deploy web --project-name="$CF_PROJECT" --branch=main --commit-dirty=true
+          cp "$RUNNER_TEMP/404.html" web/404.html
 
       - name: Avisar a Bing por IndexNow (dominio propio)
         if: env.HAS_CF == 'true' && vars.SITE_URL != ''

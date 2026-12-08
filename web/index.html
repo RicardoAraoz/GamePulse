@@ -649,7 +649,7 @@
       </div>
       <div class="chart" id="chartTwitch" role="img" aria-label="Barras con los espectadores de cada juego en Twitch"></div>
       <footer class="card-foot">
-        <span>Suma de espectadores de las 300 transmisiones con más público de cada juego (la API no da el total), así que es un mínimo. Se mide cada hora. Fuente: <a href="https://dev.twitch.tv/docs/api/" target="_blank" rel="noopener">API de Twitch</a>.</span>
+        <span>Suma de espectadores de las 300 transmisiones con más público de cada juego (la API no da el total), así que es un mínimo. Se mide varias veces al día. Fuente: <a href="https://dev.twitch.tv/docs/api/" target="_blank" rel="noopener">API de Twitch</a>.</span>
         <button type="button" class="link-btn" data-table="chartTwitch">Ver tabla</button>
       </footer>
       <div class="table-wrap" id="table-chartTwitch" hidden></div>
@@ -765,7 +765,7 @@
       <div class="chips" id="histChips" aria-label="Juegos seleccionados"></div>
       <div class="chart" id="chartHist" role="img" aria-label="Líneas con jugadores a lo largo del tiempo"></div>
       <footer class="card-foot">
-        <span id="histFoot">Steam no guarda historial público: esta serie se arma con capturas propias cada 15 minutos.</span>
+        <span id="histFoot">Steam no guarda historial público: esta serie se arma con capturas propias, varias veces al día.</span>
         <button type="button" class="link-btn" data-table="chartHist">Ver tabla</button>
       </footer>
       <div class="table-wrap" id="table-chartHist" hidden></div>
@@ -827,7 +827,7 @@
             <tr><th>Fuente</th><th>Qué da</th><th>Frecuencia</th><th>Tipo de dato</th><th>En esta página</th></tr>
           </thead>
           <tbody>
-            <tr><td>Steam Web API</td><td>Jugadores conectados por juego</td><td>Cada 15 min (recolector propio)</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Steam Web API</td><td>Jugadores conectados por juego</td><td>Varias veces al día (recolector propio)</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Steam Charts (GetMostPlayedGames)</td><td>Top 100, pico de jugadores y puesto de la semana anterior</td><td>Diario, con ~2 días de retraso</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Nintendo IR</td><td>Ventas acumuladas por título y consola</td><td>Trimestral</td><td>Real (solo juegos de Nintendo)</td><td>Sí</td></tr>
             <tr><td>Nintendo IR (hardware)</td><td>Consolas vendidas por plataforma</td><td>Trimestral</td><td>Real</td><td>Sí</td></tr>
@@ -836,17 +836,17 @@
             <tr><td>PlayStation Blog</td><td>Ranking mensual de descargas de PS Store</td><td>Mensual</td><td>Real, sin cifras</td><td>Sí (octubre 2026)</td></tr>
             <tr><td>Steam Charts (tienda)</td><td>Usuarios conectados a toda la plataforma</td><td>Cada 30 min</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Comunicados trimestrales de Microsoft (SEC)</td><td>Cambio % en ingresos de contenido y servicios de Xbox; ingresos de Xbox en dólares (desde jul–sep 2026)</td><td>Trimestral</td><td>Real</td><td>Sí</td></tr>
-            <tr><td>Tienda de Xbox (xbox.com)</td><td>Rankings «Most Popular» y «Most Wishlisted» de Series X|S</td><td>Cada 15 min (recolector propio)</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>Tienda de Xbox (xbox.com)</td><td>Rankings «Most Popular» y «Most Wishlisted» de Series X|S</td><td>Varias veces al día (recolector propio)</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Microsoft</td><td>Consolas Xbox vendidas, usuarios activos, suscriptores de Game Pass (último dato oficial: 34 M en feb 2024)</td><td>—</td><td>No publicado</td><td>Solo Game Pass 2024</td></tr>
             <tr><td>John Welfare (Install Base) y VGChartz</td><td>Consolas Xbox Series X|S vendidas</td><td>Irregular / semanal</td><td>Estimado</td><td>Sí, marcado «estimado»</td></tr>
             <tr><td>The Wall Street Journal (vía prensa)</td><td>Suscriptores de Game Pass (≈ 30 M, jul 2026, fuente anónima)</td><td>Ocasional</td><td>Reportado, no confirmado</td><td>Sí, marcado «estimado»</td></tr>
             <tr><td>Steam Top Wishlisted</td><td>Ranking de juegos más deseados</td><td>Cada corrida del recolector</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Steam Top Sellers (IStoreTopSellersService)</td><td>Más vendidos de la semana por ingresos (mundial, EE.UU. y España), con el puesto de la semana anterior; Steam no la publica para México</td><td>Semanal</td><td>Real, sin cifras</td><td>Sí</td></tr>
-            <tr><td>Tienda de Steam (precios)</td><td>Precio y descuento en México (MXN) y EE.UU. (USD) de los juegos que sigue Ludoradar</td><td>Cada 6 horas</td><td>Real</td><td>Sí</td></tr>
+            <tr><td>Tienda de Steam (precios)</td><td>Precio y descuento en México (MXN) y EE.UU. (USD) de los juegos que sigue Ludoradar</td><td>Varias veces al día</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Fortnite Data API (Epic)</td><td>Jugadores de Fortnite por hora (en partida y con el juego abierto) e islas de creadores mejor clasificadas por género</td><td>Cada hora</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Wikimedia Pageviews</td><td>Visitas diarias a artículos de consolas y juegos en Wikipedia en español e inglés</td><td>Diaria</td><td>Real</td><td>Sí</td></tr>
             <tr><td>Google Trends (RSS de tendencias)</td><td>Búsquedas en tendencia en México y EE.UU., filtradas a videojuegos</td><td>Varias veces al día</td><td>Real, volumen aproximado</td><td>Sí</td></tr>
-            <tr><td>App Store (feed de Apple)</td><td>Top 10 de juegos para iPhone en México, gratis y por ingresos</td><td>Cada 6 horas</td><td>Real, sin cifras</td><td>Sí</td></tr>
+            <tr><td>App Store (feed de Apple)</td><td>Top 10 de juegos para iPhone en México, gratis y por ingresos</td><td>Varias veces al día</td><td>Real, sin cifras</td><td>Sí</td></tr>
             <tr><td>Steam Hardware &amp; Software Survey</td><td>Tarjeta de video, RAM, sistema, idioma y resolución de los usuarios de Steam</td><td>Mensual</td><td>Real, muestra</td><td>Sí</td></tr>
             <tr><td>Famitsu</td><td>Top 5 semanal de juegos vendidos en tiendas de Japón</td><td>Semanal, a mano</td><td>Real, solo físico</td><td>Sí</td></tr>
             <tr data-needs="twitch" hidden><td>API de Twitch (Helix)</td><td>Espectadores y transmisiones de los juegos más vistos</td><td>Varias veces al día</td><td>Real, mínimo</td><td>Sí</td></tr>

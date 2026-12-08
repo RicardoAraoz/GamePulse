@@ -156,6 +156,16 @@ def week_num(code):
     return int(code.split("-w")[1])
 
 
+def sellers_range(w):
+    """Fechas de la lista de más vendidos guardada con la semana. La semana de Steam va de martes a lunes, así que no
+    coincide con la de Ludoradar (lunes a domingo). Sin fecha de inicio devuelve None."""
+    ws = (w.get("sellers") or {}).get("week_start")
+    if not ws:
+        return None
+    a = datetime.fromtimestamp(ws, UTC).date()
+    return a, a + timedelta(days=6)
+
+
 def week_lede(w):
     mon = date.fromisoformat(w["monday"])
     parts = []
@@ -166,9 +176,11 @@ def week_lede(w):
     if w["online"].get("max"):
         parts.append(T(f"Steam llegó a {mill(w['online']['max'] / 1e6, 1)} de usuarios conectados al mismo tiempo",
                        f"Steam reached {mill(w['online']['max'] / 1e6, 1)} concurrent users"))
-    if w.get("sellers"):
-        parts.append(T(f"el juego con más ingresos en Steam en todo el mundo fue {w['sellers']['items'][0]}",
-                       f"the highest-grossing game on Steam worldwide was {w['sellers']['items'][0]}"))
+    sr = sellers_range(w)
+    # la lista solo se menciona si sus fechas tocan esta semana, y siempre con las fechas que le pone Steam
+    if sr and sr[0] <= mon + timedelta(days=6) and sr[1] >= mon:
+        parts.append(T(f"la lista de más vendidos de Steam del {drange(*sr)} (mundial, por ingresos) la encabezó {w['sellers']['items'][0]}",
+                       f"{w['sellers']['items'][0]} topped Steam's worldwide top sellers list (by revenue) for {drange(*sr)}"))
     txt = T(f"En la semana del {drange(mon, mon + timedelta(days=6))}, ", f"In the week of {drange(mon, mon + timedelta(days=6))}, ") + "; ".join(parts) + "."
     return txt[0].upper() + txt[1:]
 
@@ -252,12 +264,14 @@ def week_page(code, w, base, slugs, closed, prev_code, next_code, updated_iso, i
         o.append("      </tbody></table></div>\n    </section>\n")
     lists = []
     if w.get("sellers"):
-        lists.append((T("Más vendidos en Steam (mundial)", "Top sellers on Steam (worldwide)"), w["sellers"]["items"]))
+        sr = sellers_range(w)
+        when = T(f", lista del {drange(*sr)}", f", list for {drange(*sr)}") if sr else ""
+        lists.append((T("Más vendidos en Steam (mundial)", "Top sellers on Steam (worldwide)") + when, w["sellers"]["items"]))
     if w.get("wishlist"):
         lists.append((T("Más deseados en Steam", "Most wishlisted on Steam"), w["wishlist"]))
     if lists:
         o.append(f'    <section class="card">\n      <header class="card-head"><div><h2>{T("Tiendas", "Stores")}</h2>'
-                 f'<p class="sub">{T("Las listas que publica Steam, como estaban durante la semana. Steam da el orden, no las ventas.", "The lists Steam publishes, as they stood during the week. Steam gives the order, not sales.")}</p></div></header>\n'
+                 f'<p class="sub">{T("Las listas que publica Steam, como estaban durante la semana. La semana de ventas de Steam va de martes a lunes, por eso sus fechas no coinciden con las de este resumen. Steam da el orden, no las ventas.", "The lists Steam publishes, as they stood during the week. Steam's sales week runs Tuesday to Monday, so its dates don't match this summary's. Steam gives the order, not sales.")}</p></div></header>\n'
                  '      <div class="wish-cols">\n')
         for label, items in lists:
             o.append(f'        <div><h3 class="col-title">{e(label)}</h3><ol class="plain-list">\n' +

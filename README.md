@@ -61,7 +61,7 @@ bloquea la lectura de los JSON desde `file://`.
 Con `--strict` el recolector termina con error si alguna fuente falló (lo usa
 GitHub Actions para avisarte por correo). Si una tienda falla, se conserva su
 último dato y la página muestra «Datos atrasados» arriba cuando una fuente
-automática lleva más de 3 horas sin actualizarse.
+automática lleva más de 24 horas sin actualizarse.
 
 ## Publicar en GitHub Pages
 

@@ -35,7 +35,15 @@
     const EN = root.lang === "en", LOC = EN ? "en-US" : "es-MX";
     const NF = new Intl.NumberFormat(LOC);
     const DT = new Intl.DateTimeFormat(LOC, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-    if (!chart) chart = echarts.init(el, null, { renderer: "svg" });
+    if (!chart) {
+      // ECharts solo trae inglés y chino: sin esto el eje de tiempo dice «Dec» en la versión en español
+      if (!EN) echarts.registerLocale("ES", { time: {
+          month: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+          monthAbbr: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+          dayOfWeek: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+          dayOfWeekAbbr: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } });
+      chart = echarts.init(el, null, { renderer: "svg", locale: EN ? "EN" : "ES" });
+    }
     chart.setOption({
       animationDuration: 500,
       grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },

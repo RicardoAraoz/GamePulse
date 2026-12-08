@@ -80,7 +80,13 @@
     if (!charts[id]) {
       const el = document.getElementById(id);
       el.innerHTML = "";
-      charts[id] = echarts.init(el, null, { renderer: "svg" });
+      // ECharts solo trae inglés y chino: sin esto los ejes de tiempo dicen «Dec» en la versión en español
+      if (!EN) echarts.registerLocale("ES", { time: {
+          month: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+          monthAbbr: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+          dayOfWeek: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+          dayOfWeekAbbr: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } });
+      charts[id] = echarts.init(el, null, { renderer: "svg", locale: EN ? "EN" : "ES" });
     }
     return charts[id];
   }
@@ -833,7 +839,7 @@
       `History since ${DT.format(new Date(since * 1000))} · ${NF.format(s.snapshots)} snapshots.`);
     if (s.snapshots < 2) {
       emptyState("chartHist", L("El historial empieza hoy", "History starts today"),
-        L(" Hay una sola captura. Deja corriendo el recolector (cada 15 min) y aquí aparecerán las líneas por día.", " There is only one snapshot. Keep the collector running and the daily lines will appear here."));
+        L(" Hay una sola captura. Deja corriendo el recolector y aquí aparecerán las líneas por día.", " There is only one snapshot. Keep the collector running and the daily lines will appear here."));
       return;
     }
     if (!state.histSel.length) {
